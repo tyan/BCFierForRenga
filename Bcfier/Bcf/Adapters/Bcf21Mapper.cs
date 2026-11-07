@@ -9,7 +9,7 @@ namespace Bcfier.Bcf.Adapters
 {
   /// <summary>
   /// Maps the legacy <c>Bcf2.*</c> model (as loaded by <see cref="BcfSerializer"/>) to the
-  /// version-neutral domain model (<c>Bcfier.Bcf.Model</c>). Step 2a of the domain adapter plan.
+  /// version-neutral domain model (<c>Bcfier.Bcf.Model</c>).
   /// </summary>
   internal static class Bcf21Mapper
   {

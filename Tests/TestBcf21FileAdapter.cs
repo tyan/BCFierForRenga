@@ -3,7 +3,6 @@ using Bcfier.Bcf.Adapters;
 using Bcfier.Bcf.Model;
 using System;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
 
 namespace Tests
@@ -13,6 +12,7 @@ namespace Tests
     // legacy fixtures: used only where the legacy sub-format itself is under test (detection and load)
     private readonly string _legacyTwoViewsBcfPath = Path.Combine(AppContext.BaseDirectory, "data", "V_2_1_old", "TwoViewsMaisonette.bcf");
     private readonly string _legacyDrawingTwoCommentsBcfPath = Path.Combine(AppContext.BaseDirectory, "data", "V_2_1_old", "DrawingTwoCommentsMaisonette.bcf");
+    private readonly string _legacyCameraBcfPath = Path.Combine(AppContext.BaseDirectory, "data", "V_2_1_old", "CameraMaisonette.bcf");
     private readonly string _legacyMultipleMarkupsBcfPath = Path.Combine(AppContext.BaseDirectory, "data", "V_2_1_old", "MultipleMarkups.bcf");
     private readonly string _noTopicBcfPath = Path.Combine(AppContext.BaseDirectory, "data", "V_2_1_old", "NoTopic.bcf");
 
@@ -44,31 +44,6 @@ namespace Tests
       var project = adapter.Load(path);
       _loadedTempPaths.Add(project.TempPath);
       return project;
-    }
-
-    private BcfProject CreateConformantProject()
-    {
-      return new BcfProject
-      {
-        TempPath = Path.Combine(_outputDir, "temp", Guid.NewGuid().ToString()),
-        Issues =
-        {
-          // conformant 2.1: CreationAuthor present, no plural legacy elements
-          new BcfIssue(new BcfTopic { CreationAuthor = "someone@example.com" })
-        }
-      };
-    }
-
-    private string CreateBcfFile(string fileName, params string[] entryNames)
-    {
-      Directory.CreateDirectory(_outputDir);
-      var outPath = Path.Combine(_outputDir, fileName);
-      using (var archive = ZipFile.Open(outPath, ZipArchiveMode.Create))
-      {
-        foreach (var entryName in entryNames)
-          archive.CreateEntry(entryName);
-      }
-      return outPath;
     }
 
     [Test]
@@ -107,7 +82,7 @@ namespace Tests
 
       // invariant: the output of Save must not carry legacy markers,
       // otherwise every reopened file is silently classified as legacy and re-migrated on the next save
-      var project = CreateConformantProject();
+      var project = Utils.CreateConformantProject(_outputDir);
       Assert.That(adapter.Save(project, outPath), Is.True);
 
       // when
@@ -134,7 +109,7 @@ namespace Tests
     public void detect_missing_bcf_version_throws_file_format()
     {
       // given: a zip without bcf.version (the strict contract requires it)
-      var outPath = CreateBcfFile("missing_version.bcf", "project.bcfp");
+      var outPath = Utils.CreateBcfFile(_outputDir, "missing_version.bcf", "project.bcfp");
 
       // when / then
       var adapter = new Bcf21FileAdapter();
@@ -146,14 +121,12 @@ namespace Tests
     public void detect_invalid_version_file_throws_file_format()
     {
       // given: bcf.version without the VersionId attribute
-      Directory.CreateDirectory(_outputDir);
-      var outPath = Path.Combine(_outputDir, "invalid_version.bcf");
-      using (var archive = ZipFile.Open(outPath, ZipArchiveMode.Create))
+      var outPath = Utils.CreateBcfZip(_outputDir, "invalid_version.bcf", archive =>
       {
         var entry = archive.CreateEntry("bcf.version");
         using (var writer = new StreamWriter(entry.Open()))
           writer.Write("<?xml version=\"1.0\" encoding=\"utf-8\"?><Version><DetailedVersion>2.1</DetailedVersion></Version>");
-      }
+      });
 
       // when / then
       var adapter = new Bcf21FileAdapter();
@@ -164,15 +137,13 @@ namespace Tests
     public void load_bcf30_file_throws_not_supported()
     {
       // given: a BCF 3.0 zip (bcf.version VersionId="3.0", markup.xml)
-      Directory.CreateDirectory(_outputDir);
-      var outPath = Path.Combine(_outputDir, "bcf30.bcf");
-      using (var archive = ZipFile.Open(outPath, ZipArchiveMode.Create))
+      var outPath = Utils.CreateBcfZip(_outputDir, "bcf30.bcf", archive =>
       {
         var versionEntry = archive.CreateEntry("bcf.version");
         using (var writer = new StreamWriter(versionEntry.Open()))
           writer.Write("<?xml version=\"1.0\" encoding=\"utf-8\"?><Version VersionId=\"3.0\"><DetailedVersion>3.0</DetailedVersion></Version>");
         archive.CreateEntry("guid-1/markup.xml");
-      }
+      });
 
       // when / then
       var adapter = new Bcf21FileAdapter();
@@ -450,8 +421,10 @@ namespace Tests
       var issue = reloaded.Issues.Single();
       Assert.That(issue.Viewpoints, Has.Count.EqualTo(2));
       Assert.That(issue.Viewpoints.All(v => v.Data != null), Is.True);
+      // legacy fixtures carry viewpoint payloads without a Guid attribute; the schema-valid
+      // save fills it (required by visinfo.xsd), so it must be non-empty after the round-trip
       Assert.That(issue.Viewpoints.Single(v => v.Guid == originalIssue.Viewpoints[0].Guid).Data.Guid,
-        Is.EqualTo(originalIssue.Viewpoints[0].Data.Guid));
+        Is.Not.Null.And.Not.Empty);
     }
 
     [Test]
@@ -485,7 +458,7 @@ namespace Tests
       // given
       var adapter = new Bcf21FileAdapter();
       var modifiedDate = new DateTime(2026, 10, 15, 12, 30, 45, DateTimeKind.Local);
-      var project = CreateConformantProject();
+      var project = Utils.CreateConformantProject(_outputDir);
       project.Issues.Single().Comments.Add(new BcfComment
       {
         ModifiedDate = modifiedDate,
@@ -510,7 +483,7 @@ namespace Tests
       var adapter = new Bcf21FileAdapter();
       var modifiedDate = new DateTime(2026, 10, 15, 12, 30, 45, DateTimeKind.Local);
       var dueDate = new DateTime(2026, 11, 20, 18, 0, 0, DateTimeKind.Local);
-      var project = CreateConformantProject();
+      var project = Utils.CreateConformantProject(_outputDir);
       var topic = project.Issues.Single().Topic;
       topic.ModifiedDate = modifiedDate;
       topic.DueDate = dueDate;
@@ -557,6 +530,219 @@ namespace Tests
       // when / then: the invalid archive is rejected at load, not silently mapped to
       // an issue with a null Topic (a domain invariant)
       Assert.Throws<InvalidDataException>(() => adapter.Load(_noTopicBcfPath));
+    }
+
+    [Test]
+    public void save_produces_xsd_valid_xml()
+    {
+      // given
+      var adapter = new Bcf21FileAdapter();
+      var project = Utils.CreateConformantProject(_outputDir);
+      var issue = project.Issues.Single();
+      issue.Viewpoints.Add(new BcfViewpoint
+      {
+        ViewpointFileName = "viewpoint.bcfv",
+        Data = new BcfViewpointData
+        {
+          Components = new BcfComponentsData
+          {
+            Visibility = new BcfComponentVisibilityData { DefaultVisibility = true },
+            Selection = { new BcfComponentData { IfcGuid = "0qGg0wkWnDpON43MgbjXly" } }
+          },
+          PerspectiveCamera = new BcfPerspectiveCameraData
+          {
+            CameraViewPoint = new BcfPointData { X = 0, Y = 0, Z = 1 },
+            CameraDirection = new BcfDirectionData { X = 0, Y = 0, Z = -1 },
+            CameraUpVector = new BcfDirectionData { X = 0, Y = 1, Z = 0 },
+            FieldOfView = 45
+          },
+          Lines = { new BcfLineData { StartPoint = new BcfPointData(), EndPoint = new BcfPointData { X = 1 } } },
+          ClippingPlanes = { new BcfClippingPlaneData { Location = new BcfPointData(), Direction = new BcfDirectionData { Z = -1 } } }
+        }
+      });
+      issue.Comments.Add(new BcfComment { Date = DateTime.Now, Author = "a@b.c", Comment = "hello" });
+      Directory.CreateDirectory(_outputDir);
+      var outPath = Path.Combine(_outputDir, "xsd_valid.bcf");
+
+      // when
+      Assert.That(adapter.Save(project, outPath), Is.True);
+
+      // then: every XML in the archive validates against the official release_2_1 XSDs
+      Utils.AssertXsdValid(outPath);
+    }
+
+    [Test]
+    public void save_writes_no_empty_list_elements()
+    {
+      // given: a viewpoint without lines/planes/bitmaps and a topic without extras —
+      // the output must not contain empty <Lines/>, <ClippingPlanes/>, <Selection/> etc.
+      // (they violate the official schema, which requires at least one child element)
+      var adapter = new Bcf21FileAdapter();
+      var project = Utils.CreateConformantProject(_outputDir);
+      project.Issues.Single().Viewpoints.Add(new BcfViewpoint
+      {
+        ViewpointFileName = "viewpoint.bcfv",
+        Data = new BcfViewpointData
+        {
+          PerspectiveCamera = new BcfPerspectiveCameraData
+          {
+            CameraViewPoint = new BcfPointData(),
+            CameraDirection = new BcfDirectionData { Z = -1 },
+            CameraUpVector = new BcfDirectionData { Y = 1 },
+            FieldOfView = 45
+          }
+        }
+      });
+      Directory.CreateDirectory(_outputDir);
+      var outPath = Path.Combine(_outputDir, "no_empty_lists.bcf");
+      Assert.That(adapter.Save(project, outPath), Is.True);
+
+      // when
+      var visInfo = Utils.ReadBcfEntry(outPath, e => e.Name.EndsWith(".bcfv"));
+
+      // then
+      Assert.That(visInfo, Does.Not.Contain("<Lines />"));
+      Assert.That(visInfo, Does.Not.Contain("<Lines/>"));
+      Assert.That(visInfo, Does.Not.Contain("<ClippingPlanes />"));
+      Assert.That(visInfo, Does.Not.Contain("<ClippingPlanes/>"));
+      Assert.That(visInfo, Does.Not.Contain("<Selection />"));
+      Assert.That(visInfo, Does.Not.Contain("<Selection/>"));
+      Assert.That(visInfo, Does.Not.Contain("<Exceptions />"));
+      Assert.That(visInfo, Does.Not.Contain("<Exceptions/>"));
+    }
+
+    [Test]
+    public void roundtrip_conformant_preserves_data()
+    {
+      // given
+      var adapter = new Bcf21FileAdapter();
+      var project = Utils.CreateConformantProject(_outputDir);
+      var issue = project.Issues.Single();
+      issue.Viewpoints.Add(new BcfViewpoint
+      {
+        ViewpointFileName = "viewpoint.bcfv",
+        Data = new BcfViewpointData
+        {
+          Guid = Guid.NewGuid().ToString(),
+          Components = new BcfComponentsData
+          {
+            Visibility = new BcfComponentVisibilityData { DefaultVisibility = true }
+          },
+          PerspectiveCamera = new BcfPerspectiveCameraData
+          {
+            CameraViewPoint = new BcfPointData { X = 1.5, Y = -2.5, Z = 0.25 },
+            CameraDirection = new BcfDirectionData { X = 0, Y = 0, Z = -1 },
+            CameraUpVector = new BcfDirectionData { X = 0, Y = 1, Z = 0 },
+            FieldOfView = 60
+          }
+        }
+      });
+      issue.Comments.Add(new BcfComment
+      {
+        Date = new DateTime(2026, 11, 1, 10, 0, 0, DateTimeKind.Local),
+        Author = "author@example.com",
+        Comment = "roundtrip comment",
+        ViewpointGuid = issue.Viewpoints.Single().Guid
+      });
+      Directory.CreateDirectory(_outputDir);
+      var outPath = Path.Combine(_outputDir, "roundtrip_conformant.bcf");
+
+      // when
+      Assert.That(adapter.Save(project, outPath), Is.True);
+      var reloaded = LoadThroughAdapter(new Bcf21FileAdapter(), outPath);
+
+      // then
+      Assert.That(reloaded.SourceFormat, Is.EqualTo(ProjectFormat.Bcf21));
+      var reloadedIssue = reloaded.Issues.Single();
+      Assert.That(reloadedIssue.Topic.Guid, Is.EqualTo(issue.Topic.Guid));
+      Assert.That(reloadedIssue.Topic.CreationAuthor, Is.EqualTo("someone@example.com"));
+      Assert.That(reloadedIssue.Comments, Has.Count.EqualTo(1));
+      Assert.That(reloadedIssue.Comments.Single().Comment, Is.EqualTo("roundtrip comment"));
+      Assert.That(reloadedIssue.Comments.Single().ViewpointGuid, Is.EqualTo(issue.Viewpoints.Single().Guid));
+      var data = reloadedIssue.Viewpoints.Single().Data;
+      Assert.That(data.Components.Visibility.DefaultVisibility, Is.True);
+      Assert.That(data.PerspectiveCamera.CameraViewPoint.X, Is.EqualTo(1.5));
+      Assert.That(data.PerspectiveCamera.FieldOfView, Is.EqualTo(60));
+    }
+
+    [Test]
+    public void legacy_file_migrates_to_valid_on_save()
+    {
+      // given: a legacy (schema-violating) file opened through the adapter
+      var adapter = new Bcf21FileAdapter();
+      var project = LoadThroughAdapter(adapter, _legacyCameraBcfPath);
+      Assert.That(project.SourceFormat, Is.EqualTo(ProjectFormat.Bcf21Legacy));
+      Directory.CreateDirectory(_outputDir);
+      var outPath = Path.Combine(_outputDir, "migrated.bcf");
+
+      // when: saved (always schema-valid) and reloaded
+      Assert.That(adapter.Save(project, outPath), Is.True);
+      var reloaded = LoadThroughAdapter(new Bcf21FileAdapter(), outPath);
+
+      // then: the file is now conformant 2.1; data survived the migration
+      Assert.That(reloaded.SourceFormat, Is.EqualTo(ProjectFormat.Bcf21));
+      Assert.That(adapter.Detect(outPath), Is.EqualTo(ProjectFormat.Bcf21));
+      Assert.That(reloaded.Issues.Count, Is.EqualTo(project.Issues.Count));
+      var originalViewpoint = project.Issues.Single().Viewpoints.Single();
+      var reloadedViewpoint = reloaded.Issues.Single().Viewpoints.Single();
+      Assert.That(reloadedViewpoint.ViewpointFileName, Is.EqualTo(originalViewpoint.ViewpointFileName));
+      Assert.That(reloadedViewpoint.Data.PerspectiveCamera.CameraViewPoint.X,
+        Is.EqualTo(originalViewpoint.Data.PerspectiveCamera.CameraViewPoint.X));
+      Assert.That(reloadedViewpoint.Data.Components.Visibility.DefaultVisibility,
+        Is.EqualTo(originalViewpoint.Data.Components.Visibility.DefaultVisibility));
+      // and the migrated file is schema-valid
+      Utils.AssertXsdValid(outPath);
+    }
+
+    [Test]
+    public void save_fills_required_creation_author()
+    {
+      // given: a topic without CreationAuthor (required, minOccurs=1 in markup.xsd)
+      var adapter = new Bcf21FileAdapter();
+      var project = new BcfProject
+      {
+        TempPath = Path.Combine(_outputDir, "temp", Guid.NewGuid().ToString()),
+        Issues =
+        {
+            new BcfIssue(new BcfTopic { CreationAuthor = null, ModifiedAuthor = null })
+            {
+            Comments =
+            {
+              new BcfComment
+              {
+                Date = DateTime.Now,
+                Author = null,
+                Comment = null,
+                ModifiedAuthor = null
+              }
+            }
+          }
+        }
+      };
+      Directory.CreateDirectory(_outputDir);
+      var outPath = Path.Combine(_outputDir, "creation_author.bcf");
+
+      // when
+      Assert.That(adapter.Save(project, outPath), Is.True);
+
+      // then: CreationAuthor falls back to "unknown" and the markup validates
+      Utils.AssertXsdValid(outPath);
+      var markup = Utils.ReadBcfEntry(outPath, e => e.Name == "markup.bcf");
+      Assert.That(markup, Does.Contain("<CreationAuthor>unknown</CreationAuthor>"));
+    }
+
+    [Test]
+    public void detect_after_valid_save_returns_bcf21()
+    {
+      // given: a file saved by the schema-valid codec
+      var adapter = new Bcf21FileAdapter();
+      var project = Utils.CreateConformantProject(_outputDir);
+      Directory.CreateDirectory(_outputDir);
+      var outPath = Path.Combine(_outputDir, "detect_after_save.bcf");
+      Assert.That(adapter.Save(project, outPath), Is.True);
+
+      // when / then
+      Assert.That(adapter.Detect(outPath), Is.EqualTo(ProjectFormat.Bcf21));
     }
   }
 }
