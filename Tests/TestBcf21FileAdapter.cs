@@ -93,6 +93,30 @@ namespace Tests
     }
 
     [Test]
+    public void project_id_is_stable_across_first_save_second_save_and_reload()
+    {
+      // given
+      var adapter = new Bcf21FileAdapter();
+      var outPath = Path.Combine(_outputDir, "stable_project_id.bcf");
+      var project = Utils.CreateConformantProject(_outputDir);
+
+      // when
+      Assert.That(adapter.Save(project, outPath), Is.True);
+      var projectIdAfterFirstSave = project.ProjectId;
+      Assert.That(projectIdAfterFirstSave, Is.Not.EqualTo(Guid.Empty));
+
+      Assert.That(adapter.Save(project, outPath), Is.True);
+      var projectIdAfterSecondSave = project.ProjectId;
+
+      var reloaded = LoadThroughAdapter(adapter, outPath);
+      var projectIdAfterReload = reloaded.ProjectId;
+
+      // then
+      Assert.That(projectIdAfterSecondSave, Is.EqualTo(projectIdAfterFirstSave));
+      Assert.That(projectIdAfterReload, Is.EqualTo(projectIdAfterFirstSave));
+    }
+
+    [Test]
     public void detect_multi_topic_archive_does_not_throw()
     {
       // given
