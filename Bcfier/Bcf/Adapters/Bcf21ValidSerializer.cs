@@ -32,12 +32,15 @@ namespace Bcfier.Bcf.Adapters
       if (!Directory.Exists(bcf.TempPath))
         Directory.CreateDirectory(bcf.TempPath);
 
+      if (bcf.ProjectId == Guid.Empty)
+        bcf.ProjectId = Guid.NewGuid();
+
       var bcfProject = new ProjectExtension
       {
         Project = new Project
         {
           Name = string.IsNullOrEmpty(bcf.ProjectName) ? bcf.Filename : bcf.ProjectName,
-          ProjectId = bcf.ProjectId.Equals(Guid.Empty) ? Guid.NewGuid().ToString() : bcf.ProjectId.ToString()
+          ProjectId = bcf.ProjectId.ToString()
         },
         // Required by project.xsd; no project-specific extension schema is used.
         ExtensionSchema = string.Empty

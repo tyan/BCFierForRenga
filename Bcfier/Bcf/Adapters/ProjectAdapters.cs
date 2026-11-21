@@ -49,7 +49,10 @@ namespace Bcfier.Bcf.Adapters
       var file = Bcf21ValidMapper.ToFile(project);
       var saved = Bcf21ValidSerializer.Save(file, path);
       if (saved)
+      {
+        project.ProjectId = file.ProjectId;
         project.SourceFormat = ProjectFormat.Bcf21;
+      }
       return saved;
     }
 
