@@ -151,6 +151,30 @@ namespace Tests
     }
 
     [Test]
+    public void failed_save_does_not_mark_file_as_saved_or_update_persistence_metadata()
+    {
+      // given
+      var container = new BcfContainer();
+      container.OpenFile(_noSnapshotBcfPath);
+
+      var bcf = container.BcfFiles.Single();
+      var originalFilename = bcf.Filename;
+      var originalSourceFormat = bcf.Model.SourceFormat;
+      var failedPath = Path.Combine(AppContext.BaseDirectory, "test_temp", "missing", "failed.bcf");
+      bcf.HasBeenSaved = false;
+      bcf.Fullname = failedPath;
+
+      // when / then
+      Assert.That(() => container.SaveFile(bcf), Throws.Exception);
+      Assert.That(bcf.HasBeenSaved, Is.False);
+      Assert.That(bcf.Filename, Is.EqualTo(originalFilename));
+      Assert.That(bcf.Fullname, Is.EqualTo(failedPath));
+      Assert.That(bcf.Model.SourceFormat, Is.EqualTo(originalSourceFormat));
+      Assert.That(bcf.Model.Filename, Is.EqualTo(originalFilename));
+      Assert.That(bcf.Model.Fullname, Is.EqualTo(failedPath));
+    }
+
+    [Test]
     public void save_and_reload_bcf_without_snapshot_leaves_snapshot_path_null()
     {
       // given

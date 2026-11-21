@@ -72,8 +72,10 @@ namespace Bcfier.Bcf
 
       if (!string.IsNullOrEmpty(bcf.Fullname))
       {
-        ProjectAdapterFactory.Create(bcf.Model.SourceFormat).Save(bcf.Model, bcf.Fullname);
-        bcf.HasBeenSaved = true;
+        var adapter = ProjectAdapterFactory.Create(bcf.Model.SourceFormat);
+        var saved = adapter.Save(bcf.Model, bcf.Fullname);
+        if (saved)
+          bcf.HasBeenSaved = true;
       }
       else
       {
