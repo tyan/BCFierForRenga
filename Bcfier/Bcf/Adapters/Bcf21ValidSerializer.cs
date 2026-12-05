@@ -24,89 +24,99 @@ namespace Bcfier.Bcf.Adapters
 
     /// <summary>
     /// Serializes the container into a schema-valid .bcf file. Viewpoint payloads (.bcfv)
-    /// and snapshots are taken from the container's TempPath folder (guid subfolders),
+    /// and snapshots are copied from the container's TempPath folder (guid subfolders),
     /// as written by <see cref="Bcfier.Bcf.ViewModel.BcfFileVM"/> when adding views.
     /// </summary>
     public static bool Save(Bcf21File bcf, string filename)
-    {
-      if (!Directory.Exists(bcf.TempPath))
-        Directory.CreateDirectory(bcf.TempPath);
-
+    {      
+      
       if (bcf.ProjectId == Guid.Empty)
         bcf.ProjectId = Guid.NewGuid();
 
-      var bcfProject = new ProjectExtension
+      // Keep the persistent workspace available for materialized payloads, but never use it
+      // as the archive source.
+      Directory.CreateDirectory(bcf.TempPath);
+      var stagingPath = Path.Combine(Path.GetTempPath(), "BCFier", "staging", Guid.NewGuid().ToString());
+      Directory.CreateDirectory(stagingPath);
+      try
       {
-        Project = new Project
+        var bcfProject = new ProjectExtension
         {
-          Name = string.IsNullOrEmpty(bcf.ProjectName) ? bcf.Filename : bcf.ProjectName,
-          ProjectId = bcf.ProjectId.ToString()
-        },
-        // Required by project.xsd; no project-specific extension schema is used.
-        ExtensionSchema = string.Empty
-      };
-      var bcfVersion = new Bcf21.Version { VersionId = "2.1", DetailedVersion = "2.1" };
+          Project = new Project
+          {
+            Name = string.IsNullOrEmpty(bcf.ProjectName) ? bcf.Filename : bcf.ProjectName,
+            ProjectId = bcf.ProjectId.ToString()
+          },
+          // Required by project.xsd; no project-specific extension schema is used.
+          ExtensionSchema = string.Empty
+        };
+        var bcfVersion = new Bcf21.Version { VersionId = "2.1", DetailedVersion = "2.1" };
 
-      var serializerP = new XmlSerializer(typeof(ProjectExtension));
-      using (var writerP = new FileStream(Path.Combine(bcf.TempPath, "project.bcfp"), FileMode.Create))
-      {
-        serializerP.Serialize(writerP, bcfProject);
-      }
+        var serializerP = new XmlSerializer(typeof(ProjectExtension));
+        using (var writerP = new FileStream(Path.Combine(stagingPath, "project.bcfp"), FileMode.Create))
+          serializerP.Serialize(writerP, bcfProject);
 
-      var serializerVers = new XmlSerializer(typeof(Bcf21.Version));
-      using (var writerVers = new FileStream(Path.Combine(bcf.TempPath, "bcf.version"), FileMode.Create))
-      {
-        serializerVers.Serialize(writerVers, bcfVersion);
-      }
+        var serializerVers = new XmlSerializer(typeof(Bcf21.Version));
+        using (var writerVers = new FileStream(Path.Combine(stagingPath, "bcf.version"), FileMode.Create))
+          serializerVers.Serialize(writerVers, bcfVersion);
 
-      var serializerV = new XmlSerializer(typeof(VisualizationInfo));
-      var serializerM = new XmlSerializer(typeof(Markup));
+        var serializerV = new XmlSerializer(typeof(VisualizationInfo));
+        var serializerM = new XmlSerializer(typeof(Markup));
 
-      var i = 0;
-      foreach (var issue in bcf.Issues)
-      {
-        // set topic index
-        issue.Topic.Index = i;
-        issue.Topic.IndexSpecified = true;
-        i++;
+        var i = 0;
+        foreach (var issue in bcf.Issues)
+        {
+          issue.Topic.Index = i;
+          issue.Topic.IndexSpecified = true;
+          i++;
 
-        string issuePath = Path.Combine(bcf.TempPath, issue.Topic.Guid);
-        if (!Directory.Exists(issuePath))
+          string issuePath = Path.Combine(stagingPath, issue.Topic.Guid);
           Directory.CreateDirectory(issuePath);
 
-        // set viewpoint index
-        for (var l = 0; l < issue.Viewpoints.Length; l++)
-          issue.Viewpoints[l].Index = l;
+          for (var l = 0; l < issue.Viewpoints.Length; l++)
+            issue.Viewpoints[l].Index = l;
 
-        // serialize markup with updated content
-        using (var writerM = new FileStream(Path.Combine(issuePath, "markup.bcf"), FileMode.Create))
-        {
-          serializerM.Serialize(writerM, issue);
-        }
+          using (var writerM = new FileStream(Path.Combine(issuePath, "markup.bcf"), FileMode.Create))
+            serializerM.Serialize(writerM, issue);
 
-        // serialize viewpoints (payloads already in TempPath as *.bcfv)
-        foreach (var bcfViewpoint in issue.Viewpoints)
-        {
-          var visInfo = bcfViewpoint.VisInfo;
-          if (visInfo == null)
-            continue;
-          using (var writerV = new FileStream(Path.Combine(issuePath, bcfViewpoint.Viewpoint), FileMode.Create))
+          foreach (var bcfViewpoint in issue.Viewpoints)
           {
-            serializerV.Serialize(writerV, visInfo);
+            var visInfo = bcfViewpoint.VisInfo;
+            if (visInfo == null)
+              continue;
+            using (var writerV = new FileStream(Path.Combine(issuePath, bcfViewpoint.Viewpoint), FileMode.Create))
+              serializerV.Serialize(writerV, visInfo);
+
+            CopySnapshot(bcf.TempPath, issue.Topic.Guid, bcfViewpoint.Snapshot, issuePath);
           }
         }
+
+        // overwrite, without doubts
+        if (File.Exists(filename))
+          File.Delete(filename);
+
+        // backslashes in entry names would break non-Windows readers (BCFier issue #11)
+        ZipFile.CreateFromDirectory(stagingPath, filename, CompressionLevel.Optimal, false, new Bcfier.Bcf.ZipEncoder());
+
+        bcf.Filename = Path.GetFileNameWithoutExtension(filename);
+        bcf.Fullname = Path.GetFullPath(filename);
+        return true;
       }
+      finally
+      {
+        if (Directory.Exists(stagingPath))
+          Directory.Delete(stagingPath, true);
+      }
+    }
 
-      // overwrite, without doubts
-      if (File.Exists(filename))
-        File.Delete(filename);
+    private static void CopySnapshot(string tmpPath, string issueGuid, string snapshotName, string stagingIssuePath)
+    {
+      if (string.IsNullOrWhiteSpace(snapshotName))
+        return;
 
-      // backslashes in entry names would break non-Windows readers (BCFier issue #11)
-      ZipFile.CreateFromDirectory(bcf.TempPath, filename, CompressionLevel.Optimal, false, new Bcfier.Bcf.ZipEncoder());
-
-      bcf.Filename = Path.GetFileNameWithoutExtension(filename);
-      bcf.Fullname = Path.GetFullPath(filename);
-      return true;
+      var sourcePath = Path.Combine(tmpPath, issueGuid, snapshotName);
+      if (File.Exists(sourcePath))
+        File.Copy(sourcePath, Path.Combine(stagingIssuePath, snapshotName));
     }
 
     /// <summary>
