@@ -1,9 +1,7 @@
-using Bcfier.Bcf;
 using Bcfier.Bcf.Adapters;
 using Bcfier.Bcf.Model;
-using System;
+using System.IO.Compression;
 using System.IO;
-using System.Linq;
 
 namespace Tests
 {
@@ -346,6 +344,37 @@ namespace Tests
       Assert.That(Directory.Exists(project.TempPath), Is.True);
       var markupPath = Path.Combine(project.TempPath, project.Issues.Single().Topic.Guid, "markup.bcf");
       Assert.That(File.Exists(markupPath), Is.True);
+    }
+
+    [Test]
+    public void save_archives_only_current_manifest_files()
+    {
+      // given: persistent workspace contains files from a previous save and a removed viewpoint
+      var adapter = new Bcf21FileAdapter();
+      var project = LoadThroughAdapter(adapter, _conformantTwoViewsBcfPath);
+      var issue = project.Issues.Single();
+      var issuePath = Path.Combine(project.TempPath, issue.Topic.Guid);
+      File.WriteAllText(Path.Combine(project.TempPath, "stale-root.txt"), "stale");
+      File.WriteAllText(Path.Combine(issuePath, "stale-issue.txt"), "stale");
+      var removedViewpoint = issue.Viewpoints[0];
+      File.WriteAllText(Path.Combine(issuePath, removedViewpoint.ViewpointFileName), "stale viewpoint");
+      issue.Viewpoints.RemoveAt(0);
+      Directory.CreateDirectory(_outputDir);
+      var outPath = Path.Combine(_outputDir, "manifest.bcf");
+
+      // when
+      Assert.That(adapter.Save(project, outPath), Is.True);
+
+      // then
+      using (var archive = ZipFile.OpenRead(outPath))
+      {
+        var names = archive.Entries.Select(entry => entry.FullName).ToList();
+        Assert.That(names, Does.Not.Contain("stale-root.txt"));
+        Assert.That(names, Does.Not.Contain(issue.Topic.Guid + "/stale-issue.txt"));
+        Assert.That(names, Does.Not.Contain(issue.Topic.Guid + "/" + removedViewpoint.ViewpointFileName));
+        Assert.That(names, Does.Contain(issue.Topic.Guid + "/markup.bcf"));
+        Assert.That(names, Does.Contain(issue.Topic.Guid + "/" + issue.Viewpoints[0].ViewpointFileName));
+      }
     }
 
     [Test]
