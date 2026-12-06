@@ -91,12 +91,30 @@ namespace Bcfier.Bcf.Adapters
           }
         }
 
-        // overwrite, without doubts
-        if (File.Exists(filename))
-          File.Delete(filename);
-
         // backslashes in entry names would break non-Windows readers (BCFier issue #11)
-        ZipFile.CreateFromDirectory(stagingPath, filename, CompressionLevel.Optimal, false, new Bcfier.Bcf.ZipEncoder());
+        var outputDirectory = Path.GetDirectoryName(Path.GetFullPath(filename));
+        var temporaryOutput = Path.Combine(
+          outputDirectory,
+          Path.GetFileName(filename) + "." + DateTime.Now.ToString("MMddHHmmss") + ".tmp");
+        try
+        {
+          ZipFile.CreateFromDirectory(
+            stagingPath,
+            temporaryOutput,
+            CompressionLevel.Optimal,
+            false,
+            new Bcfier.Bcf.ZipEncoder());
+
+          if (File.Exists(filename))
+            File.Replace(temporaryOutput, filename, null);
+          else
+            File.Move(temporaryOutput, filename);
+        }
+        finally
+        {
+          if (File.Exists(temporaryOutput))
+            File.Delete(temporaryOutput);
+        }
 
         bcf.Filename = Path.GetFileNameWithoutExtension(filename);
         bcf.Fullname = Path.GetFullPath(filename);

@@ -378,6 +378,27 @@ namespace Tests
     }
 
     [Test]
+    public void failed_save_preserves_existing_output_archive()
+    {
+      // given
+      var adapter = new Bcf21FileAdapter();
+      var project = LoadThroughAdapter(adapter, _conformantTwoViewsBcfPath);
+      Directory.CreateDirectory(_outputDir);
+      var outPath = Path.Combine(_outputDir, "atomic-output.bcf");
+      Assert.That(adapter.Save(project, outPath), Is.True);
+      var originalOutput = File.ReadAllBytes(outPath);
+
+      var viewpoint = project.Issues.Single().Viewpoints.First();
+      viewpoint.ViewpointFileName = "missing/viewpoint.bcfv";
+
+      // when
+      Assert.That(() => adapter.Save(project, outPath), Throws.Exception);
+
+      // then
+      Assert.That(File.ReadAllBytes(outPath), Is.EqualTo(originalOutput));
+    }
+
+    [Test]
     public void save_and_reload_roundtrip_preserves_issue_state()
     {
       // given
