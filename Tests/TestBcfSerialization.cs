@@ -1,4 +1,5 @@
 using Bcfier.Bcf;
+using Bcfier.Bcf.Model;
 using System;
 using System.IO;
 using System.Linq;
@@ -197,6 +198,66 @@ namespace Tests
       // then
       var viewpoint = reloaded.BcfFiles.Single().Issues.Single().Viewpoints.Single();
       Assert.That(viewpoint.SnapshotPath, Is.Null);
+    }
+
+    [TestCase("V_2_1_old", ProjectFormat.Bcf21Legacy)]
+    [TestCase("V_2_1", ProjectFormat.Bcf21)]
+    public void save_as_uses_explicit_target_without_using_source_provenance(
+      string fixtureFolder, ProjectFormat sourceFormat)
+    {
+      var source = new BcfContainer();
+      var sourcePath = Path.Combine(AppContext.BaseDirectory, "data", fixtureFolder, "NoSnapshot.bcf");
+      source.OpenFile(sourcePath);
+      var bcf = source.BcfFiles.Single();
+      Assert.That(bcf.Model.SourceFormat, Is.EqualTo(sourceFormat));
+      bcf.HasBeenSaved = false;
+
+      var outputDir = Path.Combine(AppContext.BaseDirectory, "test_temp");
+      Directory.CreateDirectory(outputDir);
+      var outPath = Path.Combine(outputDir, "explicit_target.bcf");
+
+      // when: Save As is given an explicit valid-2.1 target
+      var saved = source.SaveAsFile(bcf, outPath);
+
+      // then: only the save location and dirty flag change, not the source provenance
+      Assert.That(saved, Is.True);
+      Assert.That(bcf.Model.SourceFormat, Is.EqualTo(sourceFormat));
+      Assert.That(bcf.Fullname, Is.EqualTo(outPath));
+      Assert.That(bcf.Filename, Is.EqualTo("explicit_target"));
+      Assert.That(bcf.HasBeenSaved, Is.True);
+
+      var reloaded = new BcfContainer();
+      reloaded.OpenFile(outPath);
+      Assert.That(reloaded.BcfFiles.Single().Model.SourceFormat, Is.EqualTo(ProjectFormat.Bcf21));
+
+      bcf.HasBeenSaved = false;
+      source.SaveFile(bcf);
+      Assert.That(bcf.HasBeenSaved, Is.True);
+      Assert.That(bcf.Model.SourceFormat, Is.EqualTo(sourceFormat));
+    }
+
+    [Test]
+    public void failed_save_as_preserves_source_location_and_provenance()
+    {
+      // given
+      var container = new BcfContainer();
+      container.OpenFile(_noSnapshotBcfPath);
+      var bcf = container.BcfFiles.Single();
+      var originalFullname = bcf.Fullname;
+      var originalFilename = bcf.Filename;
+      bcf.HasBeenSaved = false;
+      bcf.Model.Issues.Single().Viewpoints.Single().Data = null;
+      var outPath = Path.Combine(AppContext.BaseDirectory, "test_temp", "failed_save_as.bcf");
+
+      // when
+      Assert.That(() => container.SaveAsFile(bcf, outPath), Throws.Exception);
+
+      // then
+      Assert.That(File.Exists(outPath), Is.False);
+      Assert.That(bcf.Fullname, Is.EqualTo(originalFullname));
+      Assert.That(bcf.Filename, Is.EqualTo(originalFilename));
+      Assert.That(bcf.Model.SourceFormat, Is.EqualTo(ProjectFormat.Bcf21Legacy));
+      Assert.That(bcf.HasBeenSaved, Is.False);
     }
 
     [Test]

@@ -16,8 +16,8 @@ namespace Bcfier.Bcf.Model
     public string TempPath { get; set; }
 
     /// <summary>
-    /// Concrete BCF persistence backend this project was loaded from; for new files it is
-    /// the default <see cref="ProjectFormat.Bcf21"/> and decides the save codec.
+    /// Format detected when this project was loaded. Preserved across saves as source provenance.
+    /// New projects default to BCF 2.1.
     /// </summary>
     public ProjectFormat SourceFormat { get; set; } = ProjectFormat.Bcf21;
 

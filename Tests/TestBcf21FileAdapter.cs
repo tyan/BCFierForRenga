@@ -751,6 +751,7 @@ namespace Tests
 
       // when: saved (always schema-valid) and reloaded
       Assert.That(adapter.Save(project, outPath), Is.True);
+      Assert.That(project.SourceFormat, Is.EqualTo(ProjectFormat.Bcf21Legacy));
       var reloaded = LoadThroughAdapter(new Bcf21FileAdapter(), outPath);
 
       // then: the file is now conformant 2.1; data survived the migration

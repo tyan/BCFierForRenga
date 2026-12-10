@@ -72,10 +72,7 @@ namespace Bcfier.Bcf
 
       if (!string.IsNullOrEmpty(bcf.Fullname))
       {
-        var adapter = ProjectAdapterFactory.Create(bcf.Model.SourceFormat);
-        var saved = adapter.Save(bcf.Model, bcf.Fullname);
-        if (saved)
-          bcf.HasBeenSaved = true;
+        SaveAsFile(bcf, bcf.Fullname);
       }
       else
       {
@@ -90,6 +87,22 @@ namespace Bcfier.Bcf
 
       SaveAsBcfFile(bcf);
     }
+
+    public bool SaveAsFile(BcfFileVM bcf, string filename)
+    {
+      if (bcf == null || string.IsNullOrWhiteSpace(filename))
+        return false;
+
+      var adapter = ProjectAdapterFactory.Create(ProjectFormat.Bcf21);
+      if (!adapter.Save(bcf.Model, filename))
+        return false;
+
+      bcf.Fullname = Path.GetFullPath(filename);
+      bcf.Filename = Path.GetFileNameWithoutExtension(filename);
+      bcf.HasBeenSaved = true;
+      return true;
+    }
+
     public void MergeFiles(BcfFileVM bcf)
     {
       var bcffiles = OpenBcfDialog();
@@ -253,7 +266,7 @@ namespace Bcfier.Bcf
     /// </summary>
     /// <param name="bcffile"></param>
     /// <returns></returns>
-    private static bool SaveAsBcfFile(BcfFileVM bcf)
+    private bool SaveAsBcfFile(BcfFileVM bcf)
     {
       // Show save file dialog box
       var name = !string.IsNullOrEmpty(bcf.Filename)
@@ -263,11 +276,7 @@ namespace Bcfier.Bcf
       // Process save file dialog box results
       if (string.IsNullOrWhiteSpace(filename))
         return false;
-      var adapter = ProjectAdapterFactory.Create(bcf.Model.SourceFormat);
-      var saved = adapter.Save(bcf.Model, filename);
-      if (saved)
-        bcf.HasBeenSaved = true;
-      return saved;
+      return SaveAsFile(bcf, filename);
     }
 
     /// <summary>

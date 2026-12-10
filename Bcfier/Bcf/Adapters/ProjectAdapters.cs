@@ -51,7 +51,6 @@ namespace Bcfier.Bcf.Adapters
       if (saved)
       {
         project.ProjectId = file.ProjectId;
-        project.SourceFormat = ProjectFormat.Bcf21;
       }
       return saved;
     }
