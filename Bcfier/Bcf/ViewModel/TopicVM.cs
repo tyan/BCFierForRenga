@@ -49,19 +49,19 @@ namespace Bcfier.Bcf.ViewModel
     public string Title
     {
       get { return Model.Title; }
-      set { Model.Title = value; NotifyPropertyChanged("Title"); }
+      set { if (Model.Title == value) return; Model.Title = value; NotifyPropertyChanged("Title"); }
     }
 
     public string Description
     {
       get { return Model.Description; }
-      set { Model.Description = value; NotifyPropertyChanged("Description"); }
+      set { if (Model.Description == value) return; Model.Description = value; NotifyPropertyChanged("Description"); }
     }
 
     public string Priority
     {
       get { return Model.Priority; }
-      set { Model.Priority = value; NotifyPropertyChanged("Priority"); }
+      set { if (Model.Priority == value) return; Model.Priority = value; NotifyPropertyChanged("Priority"); }
     }
 
     public int Index
@@ -115,13 +115,13 @@ namespace Bcfier.Bcf.ViewModel
     public string TopicType
     {
       get { return Model.TopicType; }
-      set { Model.TopicType = value; NotifyPropertyChanged("TopicType"); }
+      set { if (Model.TopicType == value) return; Model.TopicType = value; NotifyPropertyChanged("TopicType"); }
     }
 
     public string TopicStatus
     {
       get { return Model.TopicStatus; }
-      set { Model.TopicStatus = value; NotifyPropertyChanged("TopicStatus"); }
+      set { if (Model.TopicStatus == value) return; Model.TopicStatus = value; NotifyPropertyChanged("TopicStatus"); }
     }
 
     public ObservableCollection<string> TopicStatusesCollection { get; private set; }

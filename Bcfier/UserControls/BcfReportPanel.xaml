@@ -101,7 +101,6 @@
         SelectedIndex="0"
         SelectedItem="{Binding SelectedIssue}"
         SelectionMode="Extended"
-        Binding.SourceUpdated="TextBox_OnTextChanged"
         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
         >
         <ListView.ItemTemplate>
@@ -123,6 +122,7 @@
                 </Grid.ColumnDefinitions>
                 <themes:TextPlaceholder
                   x:Name="TextBox_Title"
+                  PreviewKeyDown="Title_OnPreviewKeyDown"
                   Style="{StaticResource InlineIssueEditorStyle}"
                   Grid.ColumnSpan="2"
                   MinHeight="24"

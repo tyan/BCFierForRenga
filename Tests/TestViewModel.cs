@@ -18,6 +18,32 @@ namespace Tests
 
     private string _baseTemp;
 
+    [TestCase("Title")]
+    [TestCase("Description")]
+    [TestCase("Priority")]
+    [TestCase("TopicType")]
+    [TestCase("TopicStatus")]
+    public void topic_actual_change_marks_project_unsaved(string propertyName)
+    {
+      var project = new BcfProject();
+      project.Issues.Add(new BcfIssue());
+      var vm = new BcfFileVM(project);
+      var topic = vm.Issues[0].Topic;
+      var property = typeof(TopicVM).GetProperty(propertyName)!;
+      var original = property.GetValue(topic);
+
+      vm.SelectedIssue = vm.Issues[0];
+      property.SetValue(topic, original);
+      Assert.That(vm.HasBeenSaved, Is.True);
+
+      property.SetValue(topic, "Changed value");
+      Assert.That(vm.HasBeenSaved, Is.False);
+
+      vm.HasBeenSaved = true;
+      property.SetValue(topic, "Changed value");
+      Assert.That(vm.HasBeenSaved, Is.True);
+    }
+
     [SetUp]
     public void SetUp()
     {

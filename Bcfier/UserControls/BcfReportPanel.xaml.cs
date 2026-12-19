@@ -50,15 +50,15 @@ namespace Bcfier.UserControls
       }
     }
 
-    private void TextBox_OnTextChanged(object sender, DataTransferEventArgs e)
+    private void Title_OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
-      if (IssueList.SelectedIndex == -1)
+      if (e.Key != Key.Enter)
         return;
-      var bcf = this.DataContext as BcfFileVM;
-      if (bcf == null)
-        return;
-      //if (e.Key != Key.Up && e.Key != Key.Down && e.Key != Key.Left && e.Key != Key.Right)
-      bcf.HasBeenSaved = false;
+
+      var title = (TextPlaceholder)sender;
+      title.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+      Keyboard.ClearFocus();
+      e.Handled = true;
     }
 
     private void BcfReportPanel_OnLoaded(object sender, RoutedEventArgs e)
