@@ -255,6 +255,9 @@
   <data name="LoadingError" xml:space="preserve">
     <value>Ошибка загрузки файла конфигурации</value>
   </data>
+  <data name="Menu" xml:space="preserve">
+    <value>Меню</value>
+  </data>
   <data name="Merge" xml:space="preserve">
     <value>Объединить...</value>
   </data>

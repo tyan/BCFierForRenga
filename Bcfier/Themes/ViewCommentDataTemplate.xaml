@@ -171,7 +171,7 @@
           Grid.Row="1"
           Grid.Column="1"
           Background="White"
-          BorderBrush="{StaticResource BackgroundLight}"
+          BorderBrush="{StaticResource BorderLight}"
           BorderThickness="0,1,1,1">
           <themes:ButtonIcon
             x:Name="AddCommButton"

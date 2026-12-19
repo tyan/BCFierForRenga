@@ -3,8 +3,10 @@
   <Brush x:Key="PrimaryDark">#697c8c</Brush>
   <Brush x:Key="SecondaryLight">#dce0e4</Brush>
   <Brush x:Key="SecondaryDark">#a6a6a6</Brush>
-  <Brush x:Key="BackgroundLight">#cbd2db</Brush>
+  <Brush x:Key="BackgroundLight">#ffffff</Brush>
   <Brush x:Key="BackgroundDark">#697c8c</Brush>
-  <Brush x:Key="ListViewBackground">#e7ebee</Brush>
+  <Brush x:Key="BorderLight">#cbd2db</Brush>
+  <Brush x:Key="ListViewBackground">#ffffff</Brush>
+  <Brush x:Key="SelectionBackground">#e7ebee</Brush>
   <Brush x:Key="TabBackground">#cdcdcd</Brush>
 </ResourceDictionary>

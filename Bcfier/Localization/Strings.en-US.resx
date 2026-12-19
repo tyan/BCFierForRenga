@@ -255,6 +255,9 @@
   <data name="LoadingError" xml:space="preserve">
     <value>Error loading the Configuration file.</value>
   </data>
+  <data name="Menu" xml:space="preserve">
+    <value>Menu</value>
+  </data>
   <data name="Merge" xml:space="preserve">
     <value>Merge...</value>
   </data>

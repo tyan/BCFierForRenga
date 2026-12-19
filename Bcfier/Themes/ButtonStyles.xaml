@@ -15,15 +15,108 @@
     not all of these are in use
   -->
   <Style x:Key="MainMenuButton" TargetType="themes:ButtonIcon">
-    <Style.Setters>
-      <Setter Property="IconColor" Value="{StaticResource PrimaryDark}" />
-      <Setter Property="HighlightColor" Value="{StaticResource SecondaryLight}" />
-      <Setter Property="IsVertical" Value="True" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="DisabledIconColor" Value="{StaticResource SecondaryDark}" />
-      <Setter Property="Foreground" Value="{StaticResource BackgroundDark}" />
-    </Style.Setters>
+    <Setter Property="IconColor" Value="{StaticResource PrimaryDark}" />
+    <Setter Property="HighlightColor" Value="{StaticResource SelectionBackground}" />
+    <Setter Property="DisabledIconColor" Value="{StaticResource SecondaryDark}" />
+    <Setter Property="Foreground" Value="{StaticResource BackgroundDark}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="IconSize" Value="14" />
+    <Setter Property="IconMargin" Value="12,0,10,0" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="themes:ButtonIcon">
+          <Border
+            x:Name="ButtonBorder"
+            Background="{TemplateBinding Background}"
+            BorderBrush="{TemplateBinding BorderBrush}"
+            BorderThickness="{TemplateBinding BorderThickness}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Path
+                x:Name="Icon"
+                Width="{Binding Path=IconSize, RelativeSource={RelativeSource TemplatedParent}}"
+                Height="{Binding Path=IconSize, RelativeSource={RelativeSource TemplatedParent}}"
+                Margin="{Binding Path=IconMargin, RelativeSource={RelativeSource TemplatedParent}}"
+                Fill="{Binding Path=IconColor, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue='#000'}"
+                Data="{Binding Path=IconPath, RelativeSource={RelativeSource TemplatedParent}}"
+                Stretch="Uniform"
+                UseLayoutRounding="False" />
+              <ContentPresenter
+                x:Name="MyContentPresenter"
+                Grid.Column="1"
+                Margin="0,0,12,0"
+                VerticalAlignment="Center"
+                Content="{Binding Path=Content, RelativeSource={RelativeSource TemplatedParent}}"
+                RecognizesAccessKey="True" />
+            </Grid>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="ButtonBorder" Property="Background" Value="{Binding Path=HighlightColor, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue='#dce0e4'}" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Setter TargetName="ButtonBorder" Property="Background" Value="{Binding Path=HighlightColor, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue='#dce0e4'}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="MyContentPresenter" Property="TextElement.Foreground" Value="{Binding Path=DisabledIconColor, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue='#808080'}" />
+              <Setter TargetName="Icon" Property="Fill" Value="{Binding Path=DisabledIconColor, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue='#808080'}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
+
+  <Style x:Key="BurgerButtonStyle" TargetType="themes:ButtonIcon">
+    <Setter Property="IconColor" Value="{StaticResource BackgroundDark}" />
+    <Setter Property="HighlightColor" Value="{StaticResource SelectionBackground}" />
+    <Setter Property="DisabledIconColor" Value="{StaticResource SecondaryDark}" />
+    <Setter Property="IconSizeVertical" Value="16" />
+    <Setter Property="Width" Value="40" />
+    <Setter Property="Height" Value="40" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="themes:ButtonIcon">
+          <Border
+            x:Name="ButtonBorder"
+            Background="{TemplateBinding Background}"
+            BorderBrush="{TemplateBinding BorderBrush}"
+            BorderThickness="{TemplateBinding BorderThickness}">
+            <Path
+              x:Name="Icon"
+              Width="{Binding Path=IconSizeVertical, RelativeSource={RelativeSource TemplatedParent}}"
+              Height="{Binding Path=IconSizeVertical, RelativeSource={RelativeSource TemplatedParent}}"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              Data="{Binding Path=IconPath, RelativeSource={RelativeSource TemplatedParent}}"
+              Fill="{Binding Path=IconColor, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue='#000'}"
+              Stretch="Uniform"
+              UseLayoutRounding="False" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="ButtonBorder" Property="Background" Value="{Binding Path=HighlightColor, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue='#dce0e4'}" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Setter TargetName="ButtonBorder" Property="Background" Value="{Binding Path=HighlightColor, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue='#dce0e4'}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Icon" Property="Fill" Value="{Binding Path=DisabledIconColor, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue='#808080'}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
 
   <Style
     x:Key="SaveAsButtonStyle"
@@ -54,7 +147,7 @@
     TargetType="Button">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="BorderBrush" Value="{StaticResource BackgroundLight}" />
+    <Setter Property="BorderBrush" Value="{StaticResource BorderLight}" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
