@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
@@ -23,13 +24,46 @@ namespace Bcfier.Bcf.ViewModel
     private string _textSearch;
     private bool _hasBeenSaved;
     private ListCollectionView _view;
+    private readonly HashSet<TopicVM> _trackedTopics = new HashSet<TopicVM>();
 
     public BcfFileVM(BcfProject model)
     {
       Model = model;
       _issues = new ObservableCollectionVM<IssueVM, BcfIssue>(model.Issues, IssueVM.FromModel, m => m.Model);
       _view = new ListCollectionView(_issues);
+      _issues.CollectionChanged += Issues_CollectionChanged;
+      TrackTopics();
       HasBeenSaved = true;
+    }
+
+    private void Issues_CollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
+    {
+      TrackTopics();
+    }
+
+    private void TrackTopics()
+    {
+      var currentTopics = new HashSet<TopicVM>(_issues.Select(issue => issue.Topic));
+      foreach (var topic in _trackedTopics.Except(currentTopics).ToList())
+      {
+        topic.PropertyChanged -= Topic_PropertyChanged;
+        _trackedTopics.Remove(topic);
+      }
+      foreach (var topic in currentTopics.Except(_trackedTopics).ToList())
+      {
+        topic.PropertyChanged += Topic_PropertyChanged;
+        _trackedTopics.Add(topic);
+      }
+    }
+
+    private void Topic_PropertyChanged(object sender, PropertyChangedEventArgs e)
+    {
+      if (e.PropertyName == nameof(TopicVM.Title)
+        || e.PropertyName == nameof(TopicVM.Description)
+        || e.PropertyName == nameof(TopicVM.Priority)
+        || e.PropertyName == nameof(TopicVM.TopicType)
+        || e.PropertyName == nameof(TopicVM.TopicStatus))
+        HasBeenSaved = false;
     }
 
     public static BcfFileVM FromModel(BcfProject model)
@@ -99,7 +133,10 @@ namespace Bcfier.Bcf.ViewModel
       get { return _issues; }
       set
       {
+        _issues.CollectionChanged -= Issues_CollectionChanged;
         _issues = value;
+        _issues.CollectionChanged += Issues_CollectionChanged;
+        TrackTopics();
         _view = new ListCollectionView(value);
         NotifyPropertyChanged("Issues");
       }

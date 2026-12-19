@@ -20,11 +20,18 @@ namespace Bcfier.Data.ValueConverters
       {
         var path = value?.ToString();
         if (string.IsNullOrEmpty(path) || !File.Exists(path))
-          return ImagingUtils.DefaultSnapshotImage();
+          return MissingSnapshot(parameter);
 
         return ImagingUtils.BitmapFromPath(path);
       }
-      catch { return ImagingUtils.DefaultSnapshotImage(); }
+      catch { return MissingSnapshot(parameter); }
+    }
+
+    private static object MissingSnapshot(object parameter)
+    {
+      return string.Equals(parameter as string, "HideMissing", StringComparison.Ordinal)
+        ? null
+        : ImagingUtils.DefaultSnapshotImage();
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)

@@ -59,6 +59,28 @@ namespace Tests
       Assert.That(detected, Is.EqualTo(ProjectFormat.Bcf21Legacy));
     }
 
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase("   ")]
+    [TestCase("Custom title")]
+    public void save_uses_new_issue_name_only_for_blank_titles(string? title)
+    {
+      var adapter = new Bcf21FileAdapter();
+      Directory.CreateDirectory(_outputDir);
+      var outPath = Path.Combine(_outputDir, "issue-title.bcf");
+      var project = Utils.CreateConformantProject(_outputDir);
+      project.Issues[0].Topic.Title = title;
+      var expectedTitle = string.IsNullOrWhiteSpace(title)
+        ? Bcfier.Localization.LocValueGetter.Get("NewIssue")
+        : title;
+
+      Assert.That(adapter.Save(project, outPath), Is.True);
+      var loaded = LoadThroughAdapter(adapter, outPath);
+
+      Assert.That(loaded.Issues[0].Topic.Title, Is.EqualTo(expectedTitle));
+      Assert.That(project.Issues[0].Topic.Title, Is.EqualTo(title));
+    }
+
     [Test]
     public void detect_returns_bcf21_for_conformant_fixture()
     {

@@ -1,0 +1,153 @@
+<ResourceDictionary
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:themes="clr-namespace:Bcfier.Themes">
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="Colors.xaml" />
+  </ResourceDictionary.MergedDictionaries>
+  <SolidColorBrush x:Key="InlineIssueEditorHoverBorder" Color="#B8BEC5" />
+  <SolidColorBrush x:Key="InlineIssueEditorFocusBorder" Color="#697c8c" />
+
+  <Style x:Key="InlineIssueComboBoxItemStyle" TargetType="{x:Type ComboBoxItem}">
+    <Setter Property="Foreground" Value="Black" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="6,3" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="{x:Type ComboBoxItem}">
+          <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+            <ContentPresenter />
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property="IsSelected" Value="True">
+        <Setter Property="Background" Value="{StaticResource BackgroundLight}" />
+      </Trigger>
+      <Trigger Property="IsHighlighted" Value="True">
+        <Setter Property="Background" Value="{StaticResource SecondaryLight}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style x:Key="InlineIssueComboBoxStyle" TargetType="{x:Type ComboBox}">
+    <Setter Property="Foreground" Value="Black" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="ItemContainerStyle" Value="{StaticResource InlineIssueComboBoxItemStyle}" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto" />
+    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="{x:Type ComboBox}">
+          <Grid>
+            <ToggleButton
+              Focusable="False"
+              ClickMode="Press"
+              Foreground="{TemplateBinding Foreground}"
+              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+              IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+              <ToggleButton.Template>
+                <ControlTemplate TargetType="{x:Type ToggleButton}">
+                  <Border Background="Transparent" Padding="3,0" Cursor="Hand">
+                    <ContentPresenter
+                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                      VerticalAlignment="Center" />
+                  </Border>
+                </ControlTemplate>
+              </ToggleButton.Template>
+              <Grid IsHitTestVisible="False">
+                <ContentPresenter
+                  Content="{TemplateBinding SelectionBoxItem}"
+                  ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                  ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}" />
+                <TextBlock x:Name="Placeholder" Text="{TemplateBinding ToolTip}" Visibility="Collapsed" />
+              </Grid>
+            </ToggleButton>
+            <Popup
+              x:Name="PART_Popup"
+              AllowsTransparency="True"
+              Focusable="False"
+              IsOpen="{TemplateBinding IsDropDownOpen}"
+              Placement="Bottom"
+              PopupAnimation="Slide">
+              <Border
+                MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                Background="White"
+                BorderBrush="{StaticResource InlineIssueEditorHoverBorder}"
+                BorderThickness="1">
+                <ScrollViewer CanContentScroll="True">
+                  <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
+                </ScrollViewer>
+              </Border>
+            </Popup>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="SelectedItem" Value="{x:Null}">
+              <Setter TargetName="Placeholder" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="SelectedItem" Value="">
+              <Setter TargetName="Placeholder" Property="Visibility" Value="Visible" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style x:Key="InlineIssueEditorStyle" TargetType="{x:Type themes:TextPlaceholder}">
+    <Setter Property="Foreground" Value="Black" />
+    <Setter Property="CaretBrush" Value="Black" />
+    <Setter Property="SelectionBrush" Value="{StaticResource BackgroundLight}" />
+    <Setter Property="SelectionTextBrush" Value="Black" />
+    <Setter Property="SelectionOpacity" Value="1" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="{x:Type themes:TextPlaceholder}">
+          <Border
+            Background="{TemplateBinding Background}"
+            BorderBrush="{TemplateBinding BorderBrush}"
+            BorderThickness="{TemplateBinding BorderThickness}">
+            <Grid>
+              <ScrollViewer x:Name="PART_ContentHost" Margin="2" />
+              <TextBlock
+                x:Name="Placeholder"
+                Margin="2"
+                Padding="2,0,0,0"
+                IsHitTestVisible="False"
+                Foreground="{TemplateBinding PlaceholderColor}"
+                FontStyle="Italic"
+                Text="{TemplateBinding Placeholder}"
+                TextWrapping="{TemplateBinding TextWrapping}" />
+            </Grid>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="HasText" Value="True">
+              <Setter TargetName="Placeholder" Property="Visibility" Value="Hidden" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property="IsMouseOver" Value="True">
+        <Setter Property="Cursor" Value="IBeam" />
+        <Setter Property="BorderBrush" Value="{StaticResource InlineIssueEditorHoverBorder}" />
+      </Trigger>
+      <Trigger Property="IsKeyboardFocusWithin" Value="True">
+        <Setter Property="BorderBrush" Value="{StaticResource InlineIssueEditorFocusBorder}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+</ResourceDictionary>

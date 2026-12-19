@@ -201,6 +201,7 @@ namespace Bcfier.Bcf
             if (type != oldType || !issue.Topic.TopicTypesCollection.Contains(type))
               issue.Topic.TopicTypesCollection.Add(type);
           }
+          issue.Topic.ApplyDropdownDefaults();
         }
       }
     }

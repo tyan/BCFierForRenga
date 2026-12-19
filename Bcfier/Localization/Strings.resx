@@ -98,4 +98,10 @@
 	<resheader name="writer">
 		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.3500.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
 	</resheader>
+  <data name="DefaultIssueStatus" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="DefaultIssueType" xml:space="preserve">
+    <value>None</value>
+  </data>
 </root>

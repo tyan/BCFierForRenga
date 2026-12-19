@@ -381,4 +381,10 @@
   <data name="DeleteSelected" xml:space="preserve">
     <value>Удалить выбранные</value>
   </data>
+  <data name="DefaultIssueStatus" xml:space="preserve">
+    <value>Новое</value>
+  </data>
+  <data name="DefaultIssueType" xml:space="preserve">
+    <value>Не задан</value>
+  </data>
 </root>

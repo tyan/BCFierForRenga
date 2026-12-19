@@ -410,7 +410,9 @@ namespace Bcfier.Bcf.Adapters
       {
         Guid = topic.Guid,
         // Title is required (minOccurs="1" in markup.xsd); keep empty topics schema-valid.
-        Title = FirstNonEmpty(topic.Title, "(no title)"),
+        Title = string.IsNullOrWhiteSpace(topic.Title)
+          ? Bcfier.Localization.LocValueGetter.Get("NewIssue")
+          : topic.Title,
         Priority = topic.Priority,
         TopicType = topic.TopicType,
         TopicStatus = topic.TopicStatus,
