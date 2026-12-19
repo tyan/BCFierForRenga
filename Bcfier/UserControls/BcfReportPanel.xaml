@@ -264,52 +264,152 @@
         <RowDefinition Height="Auto" />
         <RowDefinition Height="*" />
       </Grid.RowDefinitions>
-      <!--  ISSUE INFO  -->
-      <Grid
-        Grid.Row="0"
-        Grid.ColumnSpan="4"
-        Margin="9,9,9,9">
-        <Grid.RowDefinitions>
-          <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-        <themes:ButtonIcon
-          Grid.Row="0"
-          Grid.Column="1"
-          Style="{StaticResource AddViewCommentStyle}"
-          Margin="9,0,0,0"
-          BorderThickness="1,1,1,1"
-          Click="AddCommentBtnClick"
-          Content="{loc:Loc AddComment}"
-          IconColor="{StaticResource BackgroundDark}"
-          IconPath="{StaticResource IconAdd}" />
-        <themes:ButtonIcon
-          Grid.Row="0"
-          Grid.Column="0"
-          Style="{StaticResource AddViewCommentStyle}"
-          BorderThickness="1,1,1,1"
-          Command="data:Commands.AddView"
-          CommandParameter="{Binding ElementName=IssueList, Path=SelectedItem}"
-          Content="{loc:Loc AddView}"
-          IconColor="{StaticResource BackgroundDark}"
-          IconPath="{StaticResource IconAdd}" />
-      </Grid>
-      <ListView
-        Name="ViewCommList"
-        Grid.Row="1"
-        Margin="9,0,9,9"
-        HorizontalContentAlignment="Stretch"
-        Style="{StaticResource ListViewTheme}"
-        BorderThickness="0"
-        ItemContainerStyle="{StaticResource ViewCommentListStyle}"
-        ItemTemplate="{StaticResource ViewCommentDataTemplate}"
-        ItemsSource="{Binding ElementName=IssueList, Path=SelectedItem.ViewComments}"
-        ScrollViewer.CanContentScroll="False"
-        ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-        ScrollViewer.VerticalScrollBarVisibility="Hidden" />
+      <TabControl Grid.RowSpan="2" Margin="9" Background="{StaticResource PrimaryLight}" BorderThickness="0">
+        <TabControl.Resources>
+          <Style TargetType="TabItem">
+            <Setter Property="Foreground" Value="{StaticResource SecondaryDark}" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+              <Setter.Value>
+                <ControlTemplate TargetType="TabItem">
+                  <Border
+                    x:Name="TabHeader"
+                    Background="Transparent"
+                    BorderBrush="{StaticResource BackgroundLight}"
+                    BorderThickness="0,0,0,1"
+                    Padding="{TemplateBinding Padding}">
+                    <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsSelected" Value="True">
+                      <Setter Property="Foreground" Value="{StaticResource BackgroundDark}" />
+                      <Setter TargetName="TabHeader" Property="BorderBrush" Value="{StaticResource BackgroundDark}" />
+                      <Setter TargetName="TabHeader" Property="BorderThickness" Value="0,0,0,2" />
+                    </Trigger>
+                    <Trigger Property="IsMouseOver" Value="True">
+                      <Setter Property="Foreground" Value="{StaticResource PrimaryDark}" />
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Setter.Value>
+            </Setter>
+          </Style>
+        </TabControl.Resources>
+        <TabControl.Template>
+          <ControlTemplate TargetType="TabControl">
+            <Grid Background="{TemplateBinding Background}" KeyboardNavigation.TabNavigation="Local">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+              </Grid.RowDefinitions>
+              <TabPanel IsItemsHost="True" HorizontalAlignment="Left" />
+              <ContentPresenter Grid.Row="1" ContentSource="SelectedContent" />
+            </Grid>
+          </ControlTemplate>
+        </TabControl.Template>
+        <TabItem Header="{loc:Loc Views}">
+           <DockPanel Margin="16,12,16,0">
+            <Button
+              DockPanel.Dock="Top"
+               Margin="0,0,0,24"
+              HorizontalAlignment="Left"
+              Height="28"
+              Command="data:Commands.AddView"
+              CommandParameter="{Binding ElementName=IssueList, Path=SelectedItem}"
+              ToolTip="{loc:Loc AddView}"
+              Content="{loc:Loc NewView}">
+              <Button.Style>
+                <Style TargetType="Button">
+                  <Setter Property="Background" Value="Transparent" />
+                  <Setter Property="BorderThickness" Value="0" />
+                  <Setter Property="Foreground" Value="#53687C" />
+                   <Setter Property="FontFamily" Value="Segoe UI" />
+                   <Setter Property="FontSize" Value="16" />
+                  <Setter Property="Cursor" Value="Hand" />
+                  <Setter Property="Template">
+                    <Setter.Value>
+                      <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" Padding="2,0">
+                          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                             <Grid Width="14" Height="16" Margin="0,0,8,0">
+                               <Path
+                                 Stroke="{TemplateBinding Foreground}"
+                                 StrokeThickness="1.5"
+                                 StrokeStartLineCap="Round"
+                                 StrokeEndLineCap="Round"
+                                 Data="M 1,8 L 13,8 M 7,2 L 7,14" />
+                            </Grid>
+                            <ContentPresenter VerticalAlignment="Center" />
+                          </StackPanel>
+                        </Border>
+                      </ControlTemplate>
+                    </Setter.Value>
+                  </Setter>
+                  <Style.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                      <Setter Property="Foreground" Value="#71869A" />
+                    </Trigger>
+                    <Trigger Property="IsPressed" Value="True">
+                      <Setter Property="Foreground" Value="#405568" />
+                    </Trigger>
+                    <Trigger Property="IsEnabled" Value="False">
+                      <Setter Property="Opacity" Value="0.5" />
+                    </Trigger>
+                  </Style.Triggers>
+                </Style>
+              </Button.Style>
+            </Button>
+             <ListView
+               Background="{StaticResource PrimaryLight}"
+               Padding="0"
+              HorizontalContentAlignment="Stretch"
+              Style="{StaticResource ListViewTheme}"
+              BorderThickness="0"
+               ItemTemplate="{StaticResource ViewCommentDataTemplate}"
+               ItemsSource="{Binding ViewpointComments}"
+              ScrollViewer.CanContentScroll="False"
+              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+               ScrollViewer.VerticalScrollBarVisibility="Auto">
+               <ListView.ItemContainerStyle>
+                 <Style TargetType="ListViewItem">
+                   <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                   <Setter Property="Padding" Value="0" />
+                   <Setter Property="Margin" Value="0,0,0,20" />
+                   <Setter Property="Template">
+                     <Setter.Value>
+                       <ControlTemplate TargetType="ListViewItem">
+                         <ContentPresenter HorizontalAlignment="Stretch" />
+                       </ControlTemplate>
+                     </Setter.Value>
+                   </Setter>
+                 </Style>
+               </ListView.ItemContainerStyle>
+             </ListView>
+          </DockPanel>
+        </TabItem>
+        <TabItem
+          x:Name="CommentsTab"
+          Header="{loc:Loc Comments}"
+          Selector.Selected="CommentsTab_OnSelected">
+          <DockPanel Margin="16,12,16,0">
+            <ListView
+              Name="ViewCommList"
+              Background="{StaticResource PrimaryLight}"
+              Loaded="GeneralComments_OnLoaded"
+              HorizontalContentAlignment="Stretch"
+              Style="{StaticResource ListViewTheme}"
+              BorderThickness="0"
+              ItemContainerStyle="{StaticResource ViewCommentListStyle}"
+              ItemTemplate="{StaticResource ViewCommentDataTemplate}"
+              ItemsSource="{Binding GeneralComments}"
+              ScrollViewer.CanContentScroll="False"
+              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+              ScrollViewer.VerticalScrollBarVisibility="Auto" />
+          </DockPanel>
+        </TabItem>
+      </TabControl>
     </Grid>
   </Grid>
 </UserControl>

@@ -216,6 +216,15 @@
   <data name="General" xml:space="preserve">
     <value>Общие</value>
   </data>
+  <data name="Views" xml:space="preserve">
+    <value>Виды</value>
+  </data>
+  <data name="NewView" xml:space="preserve">
+    <value>Новый вид</value>
+  </data>
+  <data name="Comments" xml:space="preserve">
+    <value>Комментарии</value>
+  </data>
   <data name="GeneralComments" xml:space="preserve">
     <value>Обсуждение</value>
   </data>

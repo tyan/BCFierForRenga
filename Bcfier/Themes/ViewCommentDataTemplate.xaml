@@ -22,9 +22,19 @@
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
       <!--  IMAGE START  -->
       <Grid>
+        <Grid.Style>
+          <Style TargetType="Grid">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding Viewpoint}" Value="{x:Null}">
+                <Setter Property="Visibility" Value="Collapsed" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Grid.Style>
         <Button
           Command="data:Commands.OpenView"
           CommandParameter="{Binding Viewpoint}"
@@ -32,13 +42,18 @@
           ToolTip="{loc:Loc OpenView}">
           <Button.Template>
             <ControlTemplate>
-              <Grid MaxHeight="150" VerticalAlignment="Stretch">
+              <Border
+                BorderBrush="{StaticResource BackgroundLight}"
+                BorderThickness="1"
+                CornerRadius="4"
+                Background="{StaticResource PrimaryLight}">
                 <Image
                   Name="ViewpointImage"
+                  MaxHeight="480"
                   Source="{Binding Viewpoint.SnapshotPath, Converter={StaticResource PathToImageConv}}"
                   Stretch="Uniform"
                   ToolTip="{Binding Viewpoint.Guid}" />
-              </Grid>
+              </Border>
             </ControlTemplate>
           </Button.Template>
         </Button>
@@ -90,10 +105,25 @@
         </StackPanel>
       </Grid>
       <!--  COMMENTS START  -->
+      <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,24,0,12">
+        <TextBlock
+          VerticalAlignment="Center"
+          FontSize="16"
+          FontWeight="SemiBold"
+          Foreground="{StaticResource BackgroundDark}"
+          Text="{loc:Loc Comments}" />
+        <Border
+          Margin="12,0,0,0"
+          Padding="9,2"
+          CornerRadius="12"
+          Background="{StaticResource PrimaryLight}">
+          <TextBlock Text="{Binding Comments.Count}" Foreground="{StaticResource BackgroundDark}" />
+        </Border>
+      </StackPanel>
       <ItemsControl
         x:Name="CommentList"
-        Grid.Row="1"
-        Padding="0,5,0,0"
+        Grid.Row="2"
+        Padding="0"
         Background="Transparent"
         BorderThickness="0"
         ItemsSource="{Binding Comments}"
@@ -101,23 +131,47 @@
         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
-            <Grid>
+            <Grid Margin="0,8,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="44" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
               </Grid.RowDefinitions>
-              <DockPanel Grid.Row="0">
-                <Label
-                  VerticalAlignment="Bottom"
-                  Content="{Binding Author}" />
-                <Label
-                  VerticalAlignment="Bottom"
+              <Border
+                Grid.RowSpan="2"
+                Width="32"
+                Height="32"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Top"
+                CornerRadius="16"
+                Background="{StaticResource PrimaryLight}">
+                <TextBlock
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center"
+                  Foreground="{StaticResource BackgroundDark}"
+                  Text="{Binding Author[0], FallbackValue=?}" />
+              </Border>
+              <DockPanel Grid.Row="0" Grid.Column="1" Margin="0,0,24,0" LastChildFill="True">
+                <TextBlock
+                  DockPanel.Dock="Right"
+                  Margin="12,0,0,0"
+                  VerticalAlignment="Center"
+                  Foreground="{StaticResource BackgroundDark}"
                   FontSize="11"
-                  Content="{Binding Date, Converter={StaticResource DateConverter}, ConverterParameter='relative'}"
+                  Text="{Binding Date, Converter={StaticResource DateConverter}, ConverterParameter='relative'}"
                   ToolTip="{Binding Date, Converter={StaticResource DateConverter}}" />
+                <TextBlock
+                  VerticalAlignment="Center"
+                  FontWeight="SemiBold"
+                  TextWrapping="Wrap"
+                  Text="{Binding Author}" />
               </DockPanel>
               <themes:ButtonIcon
                 Grid.Row="0"
+                Grid.Column="1"
                 Style="{StaticResource CloseButton}"
                 Command="data:Commands.DeleteComments"
                 ToolTip="{loc:Loc Delete}">
@@ -130,19 +184,27 @@
               </themes:ButtonIcon>
               <TextBlock
                 Grid.Row="1"
-                Padding="5"
+                Grid.Column="1"
+                Padding="0,6,0,18"
                 HorizontalAlignment="Stretch"
                 local:NavigationService.Text="{Binding Comment}"
                 TextWrapping="Wrap" />
+              <Border
+                Grid.Row="1"
+                Grid.Column="1"
+                VerticalAlignment="Bottom"
+                BorderBrush="{StaticResource BackgroundLight}"
+                BorderThickness="0,0,0,1" />
             </Grid>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
       <!--  POST COMMENT  -->
-      <Grid Grid.Row="2" Margin="5,0,5,5">
+      <Grid Grid.Row="3" Margin="0,16,0,24" HorizontalAlignment="Stretch">
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
           <RowDefinition Height="auto" />
+          <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
@@ -152,7 +214,12 @@
           Name="TextBoxComment"
           Grid.Row="1"
           Grid.Column="0"
-          BorderBrush="{StaticResource PrimaryLight}"
+          Grid.ColumnSpan="2"
+          Height="60"
+          Padding="8"
+          VerticalContentAlignment="Top"
+          VerticalScrollBarVisibility="Auto"
+          BorderBrush="{StaticResource BackgroundLight}"
           BorderThickness="1,1,1,1"
           local:CtrlEnterKeyDown.Command="data:Commands.AddComment"
           AcceptsReturn="True"
@@ -161,39 +228,65 @@
           TextWrapping="Wrap">
           <local:CtrlEnterKeyDown.CommandArgument>
             <MultiBinding Converter="{StaticResource MultiCommandConverter}">
-<Binding Path="Viewpoint" />
+                <Binding Path="Viewpoint" />
                 <Binding ElementName="IssueList" Path="SelectedItem" />
                 <Binding ElementName="TextBoxComment" Path="Text" />
               </MultiBinding>
             </local:CtrlEnterKeyDown.CommandArgument>
         </themes:TextPlaceholder>
-        <Border
-          Grid.Row="1"
-          Grid.Column="1"
-          Background="White"
-          BorderBrush="{StaticResource BackgroundLight}"
-          BorderThickness="0,1,1,1">
-          <themes:ButtonIcon
-            x:Name="AddCommButton"
-            VerticalAlignment="Bottom"
-            Style="{StaticResource AddCommentEnablerStyle}"
-            Background="White"
-            BorderThickness="0"
-            Command="data:Commands.AddComment"
-            DockPanel.Dock="Right"
-            IconColor="{StaticResource BackgroundDark}"
-            IconMargin="3,0,0,0"
-            IconPath="{StaticResource IconSend}"
-            ToolTip="Add comment">
+        <Button
+          x:Name="AddCommButton"
+          Grid.Row="2"
+          Grid.ColumnSpan="2"
+          HorizontalAlignment="Right"
+          Margin="0,14,0,0"
+          Padding="16,8"
+          MinHeight="36"
+          Content="{loc:Loc AddComment}"
+          Command="data:Commands.AddComment"
+          ToolTip="{loc:Loc AddComment}">
+          <Button.Style>
+            <Style TargetType="Button" BasedOn="{StaticResource AddCommentEnablerStyle}">
+              <Setter Property="Background" Value="{StaticResource SecondaryLight}" />
+              <Setter Property="Foreground" Value="{StaticResource BackgroundDark}" />
+              <Setter Property="FontSize" Value="14" />
+              <Setter Property="Cursor" Value="Hand" />
+              <Setter Property="Template">
+                <Setter.Value>
+                  <ControlTemplate TargetType="Button">
+                    <Border
+                      x:Name="ButtonSurface"
+                      Background="{TemplateBinding Background}"
+                      CornerRadius="5"
+                      Padding="{TemplateBinding Padding}">
+                      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="ButtonSurface" Property="Background" Value="{StaticResource BackgroundLight}" />
+                      </Trigger>
+                      <Trigger Property="IsPressed" Value="True">
+                        <Setter TargetName="ButtonSurface" Property="Background" Value="{StaticResource PrimaryDark}" />
+                        <Setter Property="Foreground" Value="{StaticResource PrimaryLight}" />
+                      </Trigger>
+                      <Trigger Property="IsEnabled" Value="False">
+                        <Setter Property="Opacity" Value="0.55" />
+                        <Setter Property="Cursor" Value="Arrow" />
+                      </Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Setter.Value>
+              </Setter>
+            </Style>
+          </Button.Style>
             <Button.CommandParameter>
               <MultiBinding Converter="{StaticResource MultiCommandConverter}">
-<Binding Path="Viewpoint" />
+                  <Binding Path="Viewpoint" />
                   <Binding ElementName="IssueList" Path="SelectedItem" />
                   <Binding ElementName="TextBoxComment" Path="Text" />
                 </MultiBinding>
             </Button.CommandParameter>
-          </themes:ButtonIcon>
-        </Border>
+        </Button>
       </Grid>
     </Grid>
     <DataTemplate.Triggers>

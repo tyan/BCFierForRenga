@@ -66,22 +66,35 @@ namespace Bcfier.UserControls
     }
 
 
-    private void AddCommentBtnClick(object sender, RoutedEventArgs e)
+    private void CommentsTab_OnSelected(object sender, RoutedEventArgs e)
     {
-      if (ViewCommList.Items.Count == 0)
-        return;
-      var item = ViewCommList.Items.GetItemAt(ViewCommList.Items.Count - 1);
-      if (item == null)
-        return;
-      ViewCommList.ScrollIntoView(item);
+      if (e.OriginalSource == sender)
+        FocusGeneralCommentEditor();
+    }
 
+    private void GeneralComments_OnLoaded(object sender, RoutedEventArgs e)
+    {
+      FocusGeneralCommentEditor();
+    }
 
-      var lvi = (ListViewItem)ViewCommList.ItemContainerGenerator.ContainerFromItem(item);
-      var tb = FindByName("TextBoxComment", lvi) as TextPlaceholder;
+    private void FocusGeneralCommentEditor()
+    {
+      Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
+      {
+        if (!CommentsTab.IsSelected || !ViewCommList.IsVisible || ViewCommList.Items.Count == 0)
+          return;
 
-      if (tb != null)
-        tb.Dispatcher.BeginInvoke(new Func<bool>(tb.Focus));
+        var item = ViewCommList.Items[0];
+        ViewCommList.ScrollIntoView(item);
+        ViewCommList.UpdateLayout();
 
+        var container = ViewCommList.ItemContainerGenerator.ContainerFromItem(item) as ListViewItem;
+        if (container == null)
+          return;
+
+        var editor = FindByName("TextBoxComment", container) as TextPlaceholder;
+        editor?.Focus();
+      }));
     }
    
 

@@ -140,6 +140,59 @@ namespace Tests
     }
 
     [Test]
+    public void issue_vm_separates_viewpoint_and_general_comments()
+    {
+      var model = BuildIssueWithViewpoint(vp1Id);
+      model.Comments.Add(BuildComment(comment1Id, "Linked", vp1Id));
+      model.Comments.Add(BuildComment(comment2Id, "General", null));
+      var vm = IssueVM.FromModel(model);
+
+      Assert.That(vm.ViewpointComments, Has.Count.EqualTo(1));
+      Assert.That(vm.ViewpointComments[0].Comments.Single().Guid, Is.EqualTo(comment1Id));
+      Assert.That(vm.GeneralComments.Single().Viewpoint, Is.Null);
+      Assert.That(vm.GeneralComments.Single().Comments.Single().Guid, Is.EqualTo(comment2Id));
+    }
+
+    [Test]
+    public void issue_vm_general_comments_include_missing_viewpoint_comments()
+    {
+      var model = BuildIssueWithViewpoint(null);
+      model.Comments.Add(BuildComment(comment1Id, "Missing view", vp1Id));
+      var vm = IssueVM.FromModel(model);
+
+      Assert.That(vm.ViewpointComments, Is.Empty);
+      Assert.That(vm.GeneralComments.Single().Comments.Single().Guid, Is.EqualTo(comment1Id));
+    }
+
+    [Test]
+    public void issue_vm_empty_issue_has_general_comment_editor_group()
+    {
+      var vm = IssueVM.FromModel(BuildIssueWithViewpoint(null));
+
+      Assert.That(vm.GeneralComments, Has.Count.EqualTo(1));
+      Assert.That(vm.GeneralComments[0].Comments, Is.Empty);
+    }
+
+    [Test]
+    public void issue_vm_notifies_both_tabs_when_collections_change()
+    {
+      var vm = IssueVM.FromModel(BuildIssueWithViewpoint(null));
+      var properties = new List<string>();
+      vm.PropertyChanged += (s, e) => properties.Add(e.PropertyName ?? "");
+
+      vm.Comment.Add(CommentVM.FromModel(BuildComment(comment1Id, "General", null)));
+
+      Assert.That(properties, Does.Contain(nameof(IssueVM.ViewpointComments)));
+      Assert.That(properties, Does.Contain(nameof(IssueVM.GeneralComments)));
+      properties.Clear();
+
+      vm.Viewpoints.Add(ViewPointVM.FromModel(new BcfViewpoint(false) { Guid = vp1Id }));
+
+      Assert.That(properties, Does.Contain(nameof(IssueVM.ViewpointComments)));
+      Assert.That(properties, Does.Contain(nameof(IssueVM.GeneralComments)));
+    }
+
+    [Test]
     public void issue_vm_raises_viewcomments_changed_when_comment_added()
     {
       // given

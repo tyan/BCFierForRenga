@@ -40,8 +40,16 @@ namespace Bcfier.Bcf.ViewModel
 
     private void OnViewCommentsChanged(object sender, NotifyCollectionChangedEventArgs e)
     {
+      NotifyPropertyChanged(nameof(ViewpointComments));
+      NotifyPropertyChanged(nameof(GeneralComments));
       NotifyPropertyChanged("ViewComments");
     }
+
+    public ObservableCollection<ViewCommentsVM> ViewpointComments =>
+      new ObservableCollection<ViewCommentsVM>(ViewComments.Where(group => group.Viewpoint != null));
+
+    public ObservableCollection<ViewCommentsVM> GeneralComments =>
+      new ObservableCollection<ViewCommentsVM>(ViewComments.Where(group => group.Viewpoint == null));
 
     /// <summary>
     /// Generates ViewCommentVM objects from Viewpoints and Comments dynamically.
