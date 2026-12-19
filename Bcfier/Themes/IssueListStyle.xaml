@@ -26,7 +26,7 @@
               <Setter TargetName="Border" Property="Background" Value="Transparent" />
             </Trigger>
             <Trigger Property="IsSelected" Value="true">
-              <Setter TargetName="Border" Property="Background" Value="{StaticResource ListViewBackground}" />
+              <Setter TargetName="Border" Property="Background" Value="{StaticResource SelectionBackground}" />
             </Trigger>
           </ControlTemplate.Triggers>
 

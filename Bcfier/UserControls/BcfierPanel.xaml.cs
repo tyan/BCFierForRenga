@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Xml.Linq;
 using Bcfier.Bcf;
@@ -27,20 +28,46 @@ namespace Bcfier.UserControls
   {
     //my data context
     private readonly BcfContainer _bcf = new BcfContainer();
+    private Window _hostWindow;
 
     public BcfierPanel()
     {
       InitializeComponent();
+      Loaded += BcfierPanel_OnLoaded;
+      Unloaded += BcfierPanel_OnUnloaded;
       DataContext = _bcf;
       _bcf.UpdateDropdowns();
+      MainMenuPopup.PlacementTarget = MenuBtn;
+      MainMenuPopup.Placement = PlacementMode.Custom;
+      MainMenuPopup.CustomPopupPlacementCallback = MainMenuPopup_OnCustomPopupPlacement;
       //top menu buttons and events
-      NewBcfBtn.Click += delegate { _bcf.NewFile(); OnAddIssue(null, null); };
-      OpenBcfBtn.Click += delegate { _bcf.OpenFile(); _bcf.UpdateDropdowns(); };
+      MenuBtn.Click += delegate { OpenMainMenu(); };
+      NewBcfBtn.Click += delegate
+      {
+        CloseMainMenu();
+        _bcf.NewFile();
+        OnAddIssue(null, null);
+      };
+      OpenBcfBtn.Click += delegate
+      {
+        CloseMainMenu();
+        _bcf.OpenFile();
+        _bcf.UpdateDropdowns();
+      };
       //OpenProjectBtn.Click += OnOpenWebProject;
-      SaveBcfBtn.Click += delegate { _bcf.SaveFile(SelectedBcf()); };
-      MergeBcfBtn.Click += delegate { _bcf.MergeFiles(SelectedBcf()); };
+      SaveBcfBtn.Click += delegate
+      {
+        CloseMainMenu();
+        _bcf.SaveFile(SelectedBcf());
+      };
+      MergeBcfBtn.Click += delegate
+      {
+        CloseMainMenu();
+        _bcf.MergeFiles(SelectedBcf());
+      };
       SettingsBtn.Click += delegate
       {
+        CloseMainMenu();
         var s = new Settings();
         s.ShowDialog();
         //update bcfs with new statuses and types
@@ -50,11 +77,83 @@ namespace Bcfier.UserControls
         }
 
       };
-      HelpBtn.Click += HelpBtnOnClick;
+      HelpBtn.Click += delegate
+      {
+        CloseMainMenu();
+        HelpBtnOnClick(null, null);
+      };
+    }
+
+    private void BcfierPanel_OnLoaded(object sender, RoutedEventArgs e)
+    {
+      _hostWindow = Window.GetWindow(this);
+      if (_hostWindow == null)
+        return;
+
+      _hostWindow.StateChanged += HostWindow_OnStateChanged;
+      _hostWindow.Deactivated += HostWindow_OnDeactivated;
+      _hostWindow.IsVisibleChanged += HostWindow_OnIsVisibleChanged;
+    }
+
+    private void BcfierPanel_OnUnloaded(object sender, RoutedEventArgs e)
+    {
+      if (_hostWindow == null)
+        return;
+
+      _hostWindow.StateChanged -= HostWindow_OnStateChanged;
+      _hostWindow.Deactivated -= HostWindow_OnDeactivated;
+      _hostWindow.IsVisibleChanged -= HostWindow_OnIsVisibleChanged;
+      _hostWindow = null;
+    }
+
+    private void HostWindow_OnStateChanged(object sender, EventArgs e)
+    {
+      if (_hostWindow != null && _hostWindow.WindowState == WindowState.Minimized)
+        CloseMainMenu();
+    }
+
+    private void HostWindow_OnDeactivated(object sender, EventArgs e)
+    {
+      CloseMainMenu();
+    }
+
+    private void HostWindow_OnIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+      if (_hostWindow == null || !_hostWindow.IsVisible)
+        CloseMainMenu();
+    }
+
+    private CustomPopupPlacement[] MainMenuPopup_OnCustomPopupPlacement(Size popupSize, Size targetSize, Point offset)
+    {
+      var placement = new CustomPopupPlacement(new Point(0, targetSize.Height), PopupPrimaryAxis.Horizontal);
+      return new[] { placement };
+    }
+
+    private void OpenMainMenu()
+    {
+      MainMenuPopup.IsOpen = true;
+      MenuDismissLayer.Visibility = Visibility.Visible;
+    }
+
+    private void CloseMainMenu()
+    {
+      MainMenuPopup.IsOpen = false;
+      MenuDismissLayer.Visibility = Visibility.Collapsed;
+    }
+
+    private void MainMenuPopup_OnClosed(object sender, EventArgs e)
+    {
+      MenuDismissLayer.Visibility = Visibility.Collapsed;
+    }
+
+    private void MenuDismissLayer_OnMouseDown(object sender, MouseButtonEventArgs e)
+    {
+      CloseMainMenu();
     }
 
     private void SaveAs_Click(object sender, RoutedEventArgs e)
     {
+      CloseMainMenu();
       _bcf.SaveAsFile(SelectedBcf());
     }
 

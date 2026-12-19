@@ -37,65 +37,36 @@
       <RowDefinition Height="auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
-    <!--  MENU        ******************************************************************************************************************************  -->
-    <DockPanel Background="{StaticResource BackgroundLight}" Margin="-13,-13,-13,0">
-      <themes:ButtonIcon
-        x:Name="NewBcfBtn"
-        Margin="13,0,0,0"
-        Style="{StaticResource MainMenuButton}"
-        Content="{loc:Loc NewBCF}"
-        IconPath="{StaticResource IconNewFile}"
-        ToolTip="{loc:Loc NewBCFTooltip}" />
-      <StackPanel Orientation="Horizontal" Margin="0,0,0,0">
+    <!--  MAIN MENU        ******************************************************************************************************************************  -->
+    <Border
+      Grid.Row="0"
+      Margin="-13,-13,-13,0"
+      Background="{StaticResource BackgroundLight}"
+      BorderBrush="{StaticResource BorderLight}"
+      BorderThickness="0,0,0,1">
+      <Grid Height="40">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
         <themes:ButtonIcon
-        x:Name="SaveBcfBtn"
-        Visibility="Collapsed"
-        Style="{StaticResource SaveButtonStyle}"
-        Content="{loc:Loc Save}"
-        IconPath="{StaticResource IconSaveFile}"
-        ToolTip="{loc:Loc Save}" />
-        <themes:ButtonIcon
-        x:Name="SaveAsBcfBtn"
-        Style="{StaticResource SaveAsButtonStyle}"
-        Content="{loc:Loc SaveAs}"
-        IconPath="{StaticResource IconSaveAsFile}"
-        ToolTip="{loc:Loc SaveAs}"
-        Click="SaveAs_Click" />
-      </StackPanel>
-      <themes:ButtonIcon
-        x:Name="OpenBcfBtn"
-        Style="{StaticResource MainMenuButton}"
-        Content="{loc:Loc Open}"
-        IconPath="{StaticResource IconOpenFile}"
-        ToolTip="{loc:Loc Open}" />
-      <themes:ButtonIcon
-        x:Name="MergeBcfBtn"
-        Style="{StaticResource MergeButtonStyle}"
-        Content="{loc:Loc Merge}"
-        IconPath="{StaticResource IconMergeFile}"
-        ToolTip="{loc:Loc MergeTooltip}" />
-      <themes:ButtonIcon
-        x:Name="SettingsBtn"
-        Style="{StaticResource MainMenuButton}"
-        Content="{loc:Loc Settings}"
-        IconPath="{StaticResource IconSettings}"
-        ToolTip="{loc:Loc Settings}" />
-      <themes:ButtonIcon
-        x:Name="HelpBtn"
-        HorizontalAlignment="Left"
-        Style="{StaticResource MainMenuButton}"
-        Content="{loc:Loc Help}"
-        IconPath="{StaticResource IconHelp}"
-        ToolTip="{loc:Loc Help}" />
-      <Label
-        Name="LabelVersion"
-        Margin="0,0,13,0"
-        HorizontalAlignment="Right"
-        VerticalAlignment="Center"
-        Foreground="{StaticResource BackgroundDark}"
-        FontSize="10"
-        Content="BCFier v0.0.1" />
-    </DockPanel>
+          x:Name="MenuBtn"
+          Grid.Column="0"
+          Style="{StaticResource BurgerButtonStyle}"
+          IconPath="{StaticResource IconMenu}"
+          ToolTip="{loc:Loc Menu}" />
+        <Label
+          Name="LabelVersion"
+          Grid.Column="2"
+          Margin="0,0,13,0"
+          HorizontalAlignment="Right"
+          VerticalAlignment="Center"
+          Foreground="{StaticResource BackgroundDark}"
+          FontSize="10"
+          Content="BCFier v0.0.1" />
+      </Grid>
+    </Border>
     <TabControl
       Name="BcfTabControl"
       Grid.Row="1"
@@ -194,6 +165,76 @@
         </DataTemplate>
       </TabControl.ContentTemplate>
     </TabControl>
+    <Grid
+      x:Name="MenuDismissLayer"
+      Grid.RowSpan="2"
+      Panel.ZIndex="100"
+      Background="Transparent"
+      Visibility="Collapsed"
+      MouseDown="MenuDismissLayer_OnMouseDown" />
+    <Popup
+      x:Name="MainMenuPopup"
+      Closed="MainMenuPopup_OnClosed"
+      StaysOpen="True">
+      <Border
+        MinWidth="220"
+        Padding="0,4"
+        Background="{StaticResource BackgroundLight}"
+        BorderBrush="{StaticResource BorderLight}"
+        BorderThickness="1"
+        SnapsToDevicePixels="True">
+        <StackPanel x:Name="MainMenuPanel">
+          <themes:ButtonIcon
+            x:Name="NewBcfBtn"
+            Style="{StaticResource MainMenuButton}"
+            Content="{loc:Loc NewBCF}"
+            IconPath="{StaticResource IconNewFile}"
+            ToolTip="{loc:Loc NewBCFTooltip}" />
+          <themes:ButtonIcon
+            x:Name="OpenBcfBtn"
+            Style="{StaticResource MainMenuButton}"
+            Content="{loc:Loc Open}"
+            IconPath="{StaticResource IconOpenFile}"
+            ToolTip="{loc:Loc Open}" />
+          <themes:ButtonIcon
+            x:Name="SaveBcfBtn"
+            Visibility="Collapsed"
+            Style="{StaticResource SaveButtonStyle}"
+            Content="{loc:Loc Save}"
+            IconPath="{StaticResource IconSaveFile}"
+            ToolTip="{loc:Loc Save}" />
+          <themes:ButtonIcon
+            x:Name="SaveAsBcfBtn"
+            Style="{StaticResource SaveAsButtonStyle}"
+            Content="{loc:Loc SaveAs}"
+            IconPath="{StaticResource IconSaveAsFile}"
+            ToolTip="{loc:Loc SaveAs}"
+            Click="SaveAs_Click" />
+          <themes:ButtonIcon
+            x:Name="MergeBcfBtn"
+            Style="{StaticResource MergeButtonStyle}"
+            Content="{loc:Loc Merge}"
+            IconPath="{StaticResource IconMergeFile}"
+            ToolTip="{loc:Loc MergeTooltip}" />
+          <Border
+            Height="1"
+            Margin="9,4"
+            Background="{StaticResource BorderLight}" />
+          <themes:ButtonIcon
+            x:Name="SettingsBtn"
+            Style="{StaticResource MainMenuButton}"
+            Content="{loc:Loc Settings}"
+            IconPath="{StaticResource IconSettings}"
+            ToolTip="{loc:Loc Settings}" />
+          <themes:ButtonIcon
+            x:Name="HelpBtn"
+            Style="{StaticResource MainMenuButton}"
+            Content="{loc:Loc Help}"
+            IconPath="{StaticResource IconHelp}"
+            ToolTip="{loc:Loc Help}" />
+        </StackPanel>
+      </Border>
+    </Popup>
   </Grid>
 </UserControl>
 

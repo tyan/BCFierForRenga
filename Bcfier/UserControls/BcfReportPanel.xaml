@@ -105,7 +105,7 @@
         <ListView.ItemTemplate>
           <DataTemplate>
             <Border 
-              BorderBrush="{StaticResource BackgroundLight}"
+              BorderBrush="{StaticResource BorderLight}"
               BorderThickness="0,0,0,1">
               <Grid>
                 <Grid.RowDefinitions>

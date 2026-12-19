@@ -10,6 +10,7 @@
   Height="700"
   MinWidth="660"
   MinHeight="520"
+  Background="White"
   Closing="Window_Closing"
   Icon="Assets/icon.ico"
   Loaded="RengaWindow_OnLoaded"
