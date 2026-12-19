@@ -25,6 +25,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Reference Include="Renga.WPF.Styles">
+      <HintPath>..\packages\Renga.WPF.Styles\Renga.WPF.Styles.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
     <ProjectReference Include="..\Bcfier.Renga\Bcfier.Renga.csproj" />
     <ProjectReference Include="..\Bcfier\Bcfier.csproj" />
   </ItemGroup>

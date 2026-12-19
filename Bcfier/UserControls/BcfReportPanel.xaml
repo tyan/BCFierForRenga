@@ -24,6 +24,7 @@
         <ResourceDictionary Source="../Themes/ScrollViewer.xaml" />
         <ResourceDictionary Source="../Themes/ButtonStyles.xaml" />
         <ResourceDictionary Source="../Themes/ViewCommentDataTemplate.xaml" />
+        <ResourceDictionary Source="../Themes/InlineIssueEditorStyles.xaml" />
       </ResourceDictionary.MergedDictionaries>
       <src:LocFormatValueConverter x:Key="LocFormatValueConverter" />
       <src:DateConverter x:Key="DateConverter" />
@@ -100,6 +101,7 @@
         SelectedIndex="0"
         SelectedItem="{Binding SelectedIssue}"
         SelectionMode="Extended"
+        Binding.SourceUpdated="TextBox_OnTextChanged"
         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
         >
         <ListView.ItemTemplate>
@@ -107,8 +109,11 @@
             <Border 
               BorderBrush="{StaticResource BackgroundLight}"
               BorderThickness="0,0,0,1">
-              <Grid>
+              <Grid Margin="6">
                 <Grid.RowDefinitions>
+                  <RowDefinition Height="auto" />
+                  <RowDefinition Height="auto" />
+                  <RowDefinition Height="auto" />
                   <RowDefinition Height="auto" />
                   <RowDefinition Height="auto" />
                 </Grid.RowDefinitions>
@@ -116,22 +121,60 @@
                   <ColumnDefinition Width="1*" />
                   <ColumnDefinition Width="auto" />
                 </Grid.ColumnDefinitions>
-                <!--  Crop the image so it's squared  -->
-                <Grid Grid.Row="0" Grid.Column="0">
-                  <TextBlock
-                  Margin="2,2,2,0"
-                  VerticalAlignment="Bottom"
+                <themes:TextPlaceholder
+                  x:Name="TextBox_Title"
+                  Style="{StaticResource InlineIssueEditorStyle}"
+                  Grid.ColumnSpan="2"
+                  MinHeight="24"
                   FontWeight="Bold"
-                  TextTrimming="CharacterEllipsis"
-                  Text="{Binding Topic.Title, TargetNullValue={loc:Loc NewIssue}}" />
+                  Placeholder="{loc:Loc NewIssue}"
+                  Text="{Binding Topic.Title, NotifyOnSourceUpdated=True, UpdateSourceTrigger=PropertyChanged}"
+                  ToolTip="{loc:Loc IssueTitle}" />
+                <Image
+                  Grid.Row="1"
+                  Grid.ColumnSpan="2"
+                  Margin="0,4,0,0"
+                  MaxHeight="300"
+                  Style="{StaticResource ImageNullSource}"
+                  Source="{Binding Viewpoints[0].SnapshotPath, Converter={StaticResource PathToImageConv}, ConverterParameter=HideMissing, FallbackValue={x:Null}, UpdateSourceTrigger=PropertyChanged}"
+                  Stretch="Uniform" />
+                <Grid Grid.Row="2" Grid.ColumnSpan="2" Margin="0,4,0,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <ComboBox
+                    Style="{StaticResource InlineIssueComboBoxStyle}"
+                    MinHeight="24"
+                    Margin="0,0,4,0"
+                    IsEditable="False"
+                    ItemsSource="{Binding Topic.TopicTypesCollection}"
+                    SelectedItem="{Binding Topic.TopicType, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, NotifyOnSourceUpdated=True}"
+                    ToolTip="{loc:Loc IssueTopic}" />
+                  <ComboBox
+                    Style="{StaticResource InlineIssueComboBoxStyle}"
+                    Grid.Column="1"
+                    HorizontalContentAlignment="Right"
+                    MinHeight="24"
+                    IsEditable="False"
+                    ItemsSource="{Binding Topic.TopicStatusesCollection}"
+                    SelectedItem="{Binding Topic.TopicStatus, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, NotifyOnSourceUpdated=True}"
+                    ToolTip="{loc:Loc IssueStatus}" />
                 </Grid>
-                <DockPanel Grid.Row="1" Grid.Column="0">
-                  <Label
-                    VerticalAlignment="Bottom"
-                    FontSize="11"
-                    FontStyle="Italic"
-                    Content="{Binding Topic.CreationDate, Converter={StaticResource DateConverter}, ConverterParameter='relative'}"
-                    ToolTip="{Binding Topic.CreationDate, Converter={StaticResource DateConverter}}" />
+                <themes:TextPlaceholder
+                  Grid.Row="3"
+                  Style="{StaticResource InlineIssueEditorStyle}"
+                  Grid.ColumnSpan="2"
+                  MinHeight="24"
+                  MaxHeight="60"
+                  Margin="0,4,0,4"
+                  AcceptsReturn="True"
+                  TextWrapping="Wrap"
+                  HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto"
+                  Placeholder="{loc:Loc Description}"
+                  Text="{Binding Topic.Description, UpdateSourceTrigger=PropertyChanged, NotifyOnSourceUpdated=True}" />
+                <StackPanel Grid.Row="4" Grid.ColumnSpan="2" Orientation="Horizontal">
                   <Path
                     Width="11"
                     Height="11"
@@ -163,19 +206,13 @@
                     Content="{Binding Comment.Count}"
                     ToolTip="{Binding Comment.Count, Converter={StaticResource LocFormatValueConverter}, ConverterParameter='CommentCount'}" />
                   <Label
+                    Margin="4,0,0,0"
                     VerticalAlignment="Bottom"
                     FontSize="11"
-                    FontWeight="Bold"
-                    Content="{Binding Topic.TopicStatus}"
-                    ToolTip="Status" />
-
-                </DockPanel>
-                <Grid Grid.Column="1" Grid.RowSpan="2" Width="96" Height="54" Margin="0,0,0,0">
-                  <Image
-                    Style="{StaticResource ImageNullSource}"
-                    Source="{Binding Viewpoints[0].SnapshotPath, Converter={StaticResource PathToImageConv}, UpdateSourceTrigger=PropertyChanged}"
-                    Stretch="Uniform" />
-                </Grid>
+                    FontStyle="Italic"
+                    Content="{Binding Topic.CreationDate, Converter={StaticResource DateConverter}, ConverterParameter='relative'}"
+                    ToolTip="{Binding Topic.CreationDate, Converter={StaticResource DateConverter}}" />
+                </StackPanel>
               </Grid>
             </Border>
             <DataTemplate.Triggers>
@@ -233,73 +270,14 @@
         Grid.ColumnSpan="4"
         Margin="9,9,9,9">
         <Grid.RowDefinitions>
-          <RowDefinition Height="24" />
-          <RowDefinition Height="Auto" />
-          <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
-        <themes:TextPlaceholder
-          x:Name="TextBox_Title"
-          Grid.Row="0"
-          Grid.ColumnSpan="2"
-          Height="24"
-          Margin="0"
-          VerticalAlignment="Stretch"
-          BorderBrush="{StaticResource BackgroundDark}"
-          FontSize="14"
-          Binding.SourceUpdated="TextBox_OnTextChanged"
-          Placeholder="{loc:Loc IssueTitle}"
-          Text="{Binding Topic.Title, NotifyOnSourceUpdated=True, UpdateSourceTrigger=PropertyChanged}" 
-          ToolTip="{loc:Loc IssueTitle}"/>
-        <DockPanel
-          Grid.Row="1"
-          Grid.ColumnSpan="2"
-          Margin="0,9,0,0">
-          <ComboBox 
-            x:Name="ComboBox_Status"
-            Width="95"
-            Height="24"
-            BorderBrush="{StaticResource BackgroundDark}"
-            ItemsSource="{Binding Topic.TopicStatusesCollection}" 
-            SelectedItem="{Binding Topic.TopicStatus}"
-            ToolTip="{loc:Loc IssueStatus}">
-          </ComboBox>
-          <ComboBox 
-            x:Name="ComboBox_Type"
-            Margin="9,0,0,0"
-            Width="95"
-            Height="24"
-            BorderBrush="{StaticResource BackgroundDark}"
-            ItemsSource="{Binding Topic.TopicTypesCollection}" 
-            SelectedItem="{Binding Topic.TopicType, NotifyOnSourceUpdated=True, NotifyOnTargetUpdated=True, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
-            ToolTip="{loc:Loc IssueTopic}">
-          </ComboBox>
-          <Label
-            VerticalAlignment="Bottom"
-            FontSize="11"
-            Width="120"
-            HorizontalAlignment="Right"
-            HorizontalContentAlignment="Right"
-            Content="{Binding Topic.CreationDate, Converter={StaticResource DateConverter}}" />
-        </DockPanel>
-        <themes:TextPlaceholder
-          Grid.Row="2"
-          Grid.ColumnSpan="2"
-          MinHeight="24"
-          MaxHeight="60"
-          Margin="0,9,0,9"
-          BorderBrush="{StaticResource BackgroundDark}"
-          AcceptsReturn="True"
-          Binding.SourceUpdated="TextBox_OnTextChanged"
-          Placeholder="{loc:Loc Description}"
-          Text="{Binding Topic.Description, UpdateSourceTrigger=PropertyChanged, NotifyOnSourceUpdated=True}"
-          TextWrapping="Wrap" />
         <themes:ButtonIcon
-          Grid.Row="3"
+          Grid.Row="0"
           Grid.Column="1"
           Style="{StaticResource AddViewCommentStyle}"
           Margin="9,0,0,0"
@@ -309,7 +287,7 @@
           IconColor="{StaticResource BackgroundDark}"
           IconPath="{StaticResource IconAdd}" />
         <themes:ButtonIcon
-          Grid.Row="3"
+          Grid.Row="0"
           Grid.Column="0"
           Style="{StaticResource AddViewCommentStyle}"
           BorderThickness="1,1,1,1"

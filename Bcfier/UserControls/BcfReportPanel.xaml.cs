@@ -39,7 +39,14 @@ namespace Bcfier.UserControls
       {
         // scroll the new item into view   
         IssueList.ScrollIntoView(e.NewItems[0]);
-        TextBox_Title.Focus();
+        IssueList.Dispatcher.BeginInvoke(new Action(() =>
+        {
+          var container = IssueList.ItemContainerGenerator.ContainerFromItem(e.NewItems[0]) as ListViewItem;
+          if (container == null)
+            return;
+          var title = FindByName("TextBox_Title", container) as TextPlaceholder;
+          title?.Focus();
+        }));
       }
     }
 

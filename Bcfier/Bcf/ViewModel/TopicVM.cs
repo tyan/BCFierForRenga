@@ -24,6 +24,15 @@ namespace Bcfier.Bcf.ViewModel
         TopicStatusesCollection.Add(status);
       foreach (var type in Globals.AvailTypes)
         TopicTypesCollection.Add(type);
+      ApplyDropdownDefaults();
+    }
+
+    public void ApplyDropdownDefaults()
+    {
+      if (string.IsNullOrWhiteSpace(TopicStatus))
+        TopicStatus = Globals.DefaultStatus;
+      if (string.IsNullOrWhiteSpace(TopicType))
+        TopicType = Globals.DefaultType;
     }
 
     public static TopicVM FromModel(BcfTopic model)

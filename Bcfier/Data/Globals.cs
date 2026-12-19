@@ -14,26 +14,41 @@ namespace Bcfier.Data
     private static IEnumerable<string> availStatuses = new List<string>();
     private static IEnumerable<string> availTypes = new List<string>();
 
+    public static string DefaultStatus => availStatuses.FirstOrDefault()
+      ?? Localization.LocValueGetter.Get("DefaultIssueStatus");
+    public static string DefaultType => availTypes.FirstOrDefault()
+      ?? Localization.LocValueGetter.Get("DefaultIssueType");
+
     //join with the list of statuses from other open BCFs
     public static IEnumerable<string> AvailStatuses
     {
-      get { return availStatuses.Union(OpenStatuses); }
+      get
+      {
+        var statuses = availStatuses.Any() ? availStatuses : new[] { DefaultStatus };
+        return statuses.Union(OpenStatuses);
+      }
     }
 
     public static void SetStatuses(string statusString)
     {
-      availStatuses = new List<string>(statusString.Split(new char[] { ',' }).Select(o => o.Trim()));
+      availStatuses = (statusString ?? string.Empty).Split(',')
+        .Select(o => o.Trim()).Where(o => !string.IsNullOrWhiteSpace(o)).ToList();
     }
 
     //join with the list of types from other open BCFs
     public static IEnumerable<string> AvailTypes
     {
-      get { return availTypes.Union(OpenTypes); }
+      get
+      {
+        var types = availTypes.Any() ? availTypes : new[] { DefaultType };
+        return types.Union(OpenTypes);
+      }
     }
 
     public static void SetTypes(string statusTypes)
     {
-      availTypes = new List<string>(statusTypes.Split(new char[] { ',' }).Select(o => o.Trim()));
+      availTypes = (statusTypes ?? string.Empty).Split(',')
+        .Select(o => o.Trim()).Where(o => !string.IsNullOrWhiteSpace(o)).ToList();
     }
   }
 }
